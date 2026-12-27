@@ -1,0 +1,150 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+      color: #f8fafc;
+      pointer-events: none;
+    }
+
+    #overlay-vignette {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(5, 7, 12, 0.35) 0%,
+        rgba(5, 7, 12, 0) 30%,
+        rgba(5, 7, 12, 0) 55%,
+        rgba(5, 7, 12, 0.78) 100%
+      );
+    }
+
+    #overlay-badge-clip {
+      position: absolute;
+      top: 112px;
+      left: 192px;
+    }
+
+    #overlay-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(248, 250, 252, 0.18);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #e2e8f0;
+    }
+
+    #overlay-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #f43f5e;
+    }
+
+    #overlay-card-clip {
+      position: absolute;
+      bottom: 128px;
+      left: 192px;
+      max-width: 1360px;
+    }
+
+    #overlay-card {
+      display: flex;
+      align-items: stretch;
+      gap: 28px;
+    }
+
+    #overlay-accent {
+      width: 8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #f43f5e 0%, #38bdf8 100%);
+      transform-origin: top center;
+    }
+
+    #overlay-text {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    #overlay-headline {
+      font-size: 72px;
+      font-weight: 900;
+      line-height: 1.04;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    #overlay-subheadline {
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1.3;
+      color: #cbd5e1;
+    }
+  </style>
+
+  <div id="root" data-composition-id="overlay" data-width="1920" data-height="1080">
+    <div id="overlay-vignette" data-layout-ignore="true"></div>
+
+    <div id="overlay-badge-clip" class="clip" data-start="0.15" data-duration="2.7">
+      <div id="overlay-badge">
+        <span id="overlay-dot" data-layout-ignore="true"></span>
+        <span id="overlay-badge-text" data-var-text="badge">RENDERED VIA GITHUB ACTIONS</span>
+      </div>
+    </div>
+
+    <div id="overlay-card-clip" class="clip" data-start="0.2" data-duration="2.65">
+      <div id="overlay-card">
+        <div id="overlay-accent" data-layout-ignore="true"></div>
+        <div id="overlay-text">
+          <h1 id="overlay-headline" data-var-text="headline">BLOODSHOT x HYPERFRAMES</h1>
+          <p id="overlay-subheadline" data-var-text="subheadline">
+            Cloud-rendered 3D &amp; motion graphics
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo(
+      "#overlay-badge",
+      { opacity: 0, y: -18 },
+      { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
+      0.15,
+    );
+
+    tl.fromTo(
+      "#overlay-accent",
+      { scaleY: 0, opacity: 0 },
+      { scaleY: 1, opacity: 1, duration: 0.45, ease: "power3.out" },
+      0.2,
+    );
+
+    tl.fromTo(
+      "#overlay-headline",
+      { opacity: 0, y: 28 },
+      { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" },
+      0.28,
+    );
+
+    tl.fromTo(
+      "#overlay-subheadline",
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
+      0.42,
+    );
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["overlay"] = tl;
+  </script>
+</template>

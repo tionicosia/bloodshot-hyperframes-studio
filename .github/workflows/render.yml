@@ -1,0 +1,232 @@
+name: Render Video (Bloodshot + HyperFrames)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Render mode"
+        type: choice
+        required: true
+        default: combined
+        options:
+          - combined
+          - bloodshot-only
+          - hyperframes-only
+      bloodshot_film:
+        description: "Bloodshot film name (built-in: copper_relay, celadon — or custom in bloodshot/films/)"
+        type: string
+        required: false
+        default: copper_relay
+      headline:
+        description: "HyperFrames headline text"
+        type: string
+        required: false
+        default: "BLOODSHOT x HYPERFRAMES"
+      subheadline:
+        description: "HyperFrames subheadline text"
+        type: string
+        required: false
+        default: "Cloud-rendered 3D & motion graphics"
+      quality:
+        description: "HyperFrames render quality"
+        type: choice
+        required: false
+        default: looks
+        options:
+          - draft
+          - looks
+          - delivery
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render (${{ inputs.mode }})
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout studio repository
+        uses: actions/checkout@v4
+
+      - name: Prepare output directory
+        run: mkdir -p renders hyperframes/assets
+
+      # ------------------------------------------------------------------
+      # 1. Bloodshot stage (combined or bloodshot-only)
+      # ------------------------------------------------------------------
+      - name: Clone Bloodshot engine
+        if: inputs.mode != 'hyperframes-only'
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/anomalyco/bloodshot.git bloodshot-engine
+
+      - name: Cache Bloodshot toolchain
+        if: inputs.mode != 'hyperframes-only'
+        uses: actions/cache@v4
+        with:
+          path: bloodshot-engine/.toolchain
+          key: bloodshot-tc-${{ runner.os }}-${{ hashFiles('bloodshot-engine/scripts/BLOOD_SHA') }}
+
+      - name: Setup Bloodshot toolchain
+        if: inputs.mode != 'hyperframes-only'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd bloodshot-engine
+          ./scripts/bloodshot setup --no-oidn
+
+      - name: Copy custom Bloodshot films
+        if: inputs.mode != 'hyperframes-only'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for f in bloodshot/films/*.blood; do
+            echo "Staging custom film: $f"
+            cp "$f" bloodshot-engine/src/examples/flagship/
+          done
+
+      - name: Verify and render Bloodshot film
+        if: inputs.mode != 'hyperframes-only'
+        id: bloodshot
+        env:
+          FILM: ${{ inputs.bloodshot_film }}
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/renders/bloodshot_${FILM}.mp4"
+          cd bloodshot-engine
+          ./scripts/bloodshot verify "$FILM"
+          ./scripts/bloodshot render "$FILM" "$OUT"
+          cp "$OUT" "$GITHUB_WORKSPACE/hyperframes/assets/bloodshot_clip.mp4"
+          echo "video_path=$OUT" >> "$GITHUB_OUTPUT"
+
+      # ------------------------------------------------------------------
+      # 2. HyperFrames stage (combined or hyperframes-only)
+      # ------------------------------------------------------------------
+      - name: Setup Node.js 22
+        if: inputs.mode != 'bloodshot-only'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Ensure FFmpeg is installed
+        if: inputs.mode != 'bloodshot-only'
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            brew install ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Configure HyperFrames composition & duration
+        if: inputs.mode != 'bloodshot-only'
+        env:
+          MODE: ${{ inputs.mode }}
+          HEADLINE: ${{ inputs.headline }}
+          SUBHEADLINE: ${{ inputs.subheadline }}
+        run: |
+          set -euo pipefail
+          node - <<'EOF'
+          const fs = require("fs");
+          const { execFileSync } = require("child_process");
+
+          const mode = process.env.MODE;
+          const headline = process.env.HEADLINE || "BLOODSHOT x HYPERFRAMES";
+          const subheadline = process.env.SUBHEADLINE || "Cloud-rendered 3D & motion graphics";
+
+          let duration = 4.0;
+          if (mode === "combined" && fs.existsSync("hyperframes/assets/bloodshot_clip.mp4")) {
+            const raw = execFileSync(
+              "ffprobe",
+              [
+                "-v", "error",
+                "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1",
+                "hyperframes/assets/bloodshot_clip.mp4",
+              ],
+              { encoding: "utf8" },
+            ).trim();
+            const parsed = Number.parseFloat(raw);
+            if (Number.isFinite(parsed) && parsed > 0.2) {
+              duration = Math.round(parsed * 100) / 100;
+            }
+          }
+
+          let indexHtml = fs.readFileSync("hyperframes/index.html", "utf8");
+          const vars = [
+            { id: "headline", type: "string", label: "Headline", default: headline },
+            { id: "subheadline", type: "string", label: "Subheadline", default: subheadline },
+            { id: "badge", type: "string", label: "Badge", default: mode === "combined" ? "BLOODSHOT + HYPERFRAMES" : "HYPERFRAMES CLOUD" },
+          ];
+          const escapedVars = JSON.stringify(vars).replace(/'/g, "&#39;");
+          indexHtml = indexHtml.replace(
+            /data-composition-variables='[^']*'/,
+            `data-composition-variables='${escapedVars}'`,
+          );
+          indexHtml = indexHtml.replace(/data-duration="[^"]*"/g, `data-duration="${duration}"`);
+
+          if (mode === "hyperframes-only") {
+            indexHtml = indexHtml.replace(
+              'id="bg-video"',
+              'id="bg-video"\n        data-hidden="true"',
+            );
+          }
+          fs.writeFileSync("hyperframes/index.html", indexHtml);
+
+          let overlayHtml = fs.readFileSync("hyperframes/compositions/overlay.html", "utf8");
+          const badgeDur = Math.max(0.5, Math.round((duration - 0.25) * 100) / 100);
+          const cardDur = Math.max(0.5, Math.round((duration - 0.3) * 100) / 100);
+          overlayHtml = overlayHtml
+            .replace(
+              /(id="overlay-badge-clip"[^>]*data-duration=")[^"]*(")/,
+              `$1${badgeDur}$2`,
+            )
+            .replace(
+              /(id="overlay-card-clip"[^>]*data-duration=")[^"]*(")/,
+              `$1${cardDur}$2`,
+            );
+          fs.writeFileSync("hyperframes/compositions/overlay.html", overlayHtml);
+          console.log(`Configured HyperFrames: mode=${mode}, duration=${duration}s`);
+          EOF
+
+      - name: Render HyperFrames video
+        if: inputs.mode != 'bloodshot-only'
+        env:
+          QUALITY: ${{ inputs.quality }}
+        run: |
+          set -euo pipefail
+          cd hyperframes
+          npx -y hyperframes@latest browser ensure
+          npx -y hyperframes@latest check --json || true
+          npx -y hyperframes@latest render --quality "$QUALITY" -o "$GITHUB_WORKSPACE/renders/final.mp4"
+
+      # ------------------------------------------------------------------
+      # 3. Verify outputs & publish summary
+      # ------------------------------------------------------------------
+      - name: Inspect rendered videos
+        run: |
+          set -euo pipefail
+          echo "## Rendered Videos" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| File | Size | Resolution | Duration |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+          shopt -s nullglob
+          for f in renders/*.mp4; do
+            size="$(du -h "$f" | cut -f1)"
+            if command -v ffprobe >/dev/null 2>&1; then
+              res="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$f" || echo "n/a")"
+              dur="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$f" | awk '{printf "%.2fs", $1}' || echo "n/a")"
+            else
+              res="n/a"
+              dur="n/a"
+            fi
+            echo "| \`$(basename "$f")\` | $size | $res | $dur |" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload rendered MP4 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-videos-${{ inputs.mode }}
+          path: renders/*.mp4
+          retention-days: 14

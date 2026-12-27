@@ -210,13 +210,92 @@ def build_backing_and_foley() -> tuple[list[float], list[float]]:
     return left, right
 
 
+def build_mechanical_sfx() -> tuple[list[float], list[float]]:
+    """Synthesize precision mechanical & thermal SFX (Cook click, risers, Curie magnet CETEK snap, chimes)."""
+    left = [0.0] * TOTAL_SAMPLES
+    right = [0.0] * TOTAL_SAMPLES
+    two_pi = 2.0 * math.pi
+
+    def add_tick(hit_s: float, freq: float, pan: float, db: float, decay: float = 18.0) -> None:
+        amp = 10.0 ** (db / 20.0)
+        gl = math.cos((pan + 1.0) * math.pi * 0.25)
+        gr = math.sin((pan + 1.0) * math.pi * 0.25)
+        i0 = int(hit_s * SR)
+        i1 = min(TOTAL_SAMPLES, i0 + int(0.45 * SR))
+        for idx in range(i0, i1):
+            lt = (idx - i0) / SR
+            env = min(1.0, lt / 0.002) * math.exp(-lt * decay)
+            s = (math.sin(two_pi * freq * lt) + 0.35 * math.sin(two_pi * freq * 2.02 * lt) * math.exp(-lt * 30.0)) * amp * env
+            left[idx] += s * gl
+            right[idx] += s * gr
+
+    def add_riser(end_s: float, dur_s: float, db: float, f0: float = 180.0, f1: float = 640.0) -> None:
+        amp = 10.0 ** (db / 20.0)
+        i0 = max(0, int((end_s - dur_s) * SR))
+        i1 = min(TOTAL_SAMPLES, int(end_s * SR))
+        phase = 0.0
+        for idx in range(i0, i1):
+            u = (idx - i0) / max(1, (i1 - i0))
+            f = f0 + (f1 - f0) * (u * u)
+            phase += two_pi * f / SR
+            env = (u * u) * min(1.0, (1.0 - u) * 18.0)
+            s = math.sin(phase) * amp * env
+            left[idx] += s * 0.7
+            right[idx] += s * 0.7
+
+    # 0.15s: Subtle studio intro tone
+    add_tick(0.15, 293.66, 0.0, -18.0, 8.0)
+
+    # 4.35s: Mechanical COOK switch press (*KLIK!*)
+    add_riser(4.35, 0.24, -22.0)
+    add_tick(4.35, 260.0, -0.15, -9.0, 28.0)
+    add_tick(4.365, 920.0, -0.15, -12.0, 42.0)
+
+    # 6.5s - 10.5s: Subtle thermal lock ticks at 100C
+    add_tick(6.50, 440.0, 0.15, -21.0, 14.0)
+    add_tick(8.50, 440.0, 0.15, -21.0, 14.0)
+    add_tick(10.50, 440.0, 0.15, -21.0, 14.0)
+
+    # 11.5s - 18.5s: Water gone -> rising thermal tension
+    add_riser(12.20, 0.45, -20.0, 220.0, 520.0)
+    add_tick(12.20, 523.25, 0.20, -15.0, 12.0)
+    add_tick(14.50, 587.33, 0.20, -16.0, 12.0)
+    add_tick(16.80, 659.25, 0.20, -15.0, 12.0)
+
+    # 18.5s: Curie-point close-up cue
+    add_riser(18.60, 0.30, -21.0, 200.0, 500.0)
+    add_tick(18.60, 493.88, -0.10, -16.0, 14.0)
+
+    # 21.20s: ICONIC mechanical spring-magnet *CETEK / CLACK!*
+    add_riser(21.20, 0.35, -18.0, 240.0, 760.0)
+    add_tick(21.20, 190.0, 0.0, -5.5, 34.0)
+    add_tick(21.208, 1120.0, 0.0, -6.5, 48.0)
+    add_tick(21.23, 1680.0, 0.05, -10.0, 40.0)
+    # Warm mode shimmer chime
+    add_tick(21.48, 587.33, -0.15, -13.0, 7.0)
+    add_tick(21.62, 880.00, 0.15, -13.0, 6.5)
+
+    # 25.5s: Lid opens + warm resolution triad
+    add_tick(25.55, 440.00, -0.20, -14.0, 6.0)
+    add_tick(25.70, 554.37, 0.0, -14.0, 6.0)
+    add_tick(25.85, 659.25, 0.20, -13.0, 5.5)
+    add_tick(28.80, 880.00, 0.0, -17.0, 5.0)
+
+    return left, right
+
+
 def main() -> None:
-    if len(sys.argv) != 3:
-        print("usage: build_rice_cooker_audio.py <bloodshot_sfx.wav> <output_master.wav>", file=sys.stderr)
+    if len(sys.argv) not in (2, 3):
+        print("usage: build_rice_cooker_audio.py [bloodshot_sfx.wav] <output_master.wav>", file=sys.stderr)
         sys.exit(2)
 
-    sfx_wav = Path(sys.argv[1])
-    out_wav = Path(sys.argv[2])
+    if len(sys.argv) == 3:
+        sfx_wav = Path(sys.argv[1])
+        out_wav = Path(sys.argv[2])
+    else:
+        sfx_wav = None
+        out_wav = Path(sys.argv[1])
+
     work_dir = out_wav.parent / ".audio_tmp"
     work_dir.mkdir(parents=True, exist_ok=True)
 
@@ -270,8 +349,12 @@ def main() -> None:
     print("Synthesizing ambient backing track + boil/steam foley...")
     bg_l, bg_r = build_backing_and_foley()
 
-    print(f"Loading Bloodshot mechanical SFX from {sfx_wav}...")
-    sfx_l, sfx_r = read_wav_stereo_f32(sfx_wav)
+    if sfx_wav is not None and sfx_wav.exists():
+        print(f"Loading Bloodshot mechanical SFX from {sfx_wav}...")
+        sfx_l, sfx_r = read_wav_stereo_f32(sfx_wav)
+    else:
+        print("Synthesizing precision mechanical SFX...")
+        sfx_l, sfx_r = build_mechanical_sfx()
 
     # Mix all 3 layers cleanly
     mix_l = [0.0] * TOTAL_SAMPLES

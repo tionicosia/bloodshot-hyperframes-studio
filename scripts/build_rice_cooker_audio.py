@@ -7,7 +7,6 @@ Build the complete 30.0s 48 kHz stereo master soundtrack for the Rice Cooker Phy
   4. Automatic music ducking under VO + clean loudness mastering
 """
 
-import asyncio
 import math
 import os
 import random
@@ -17,14 +16,11 @@ import sys
 import wave
 from pathlib import Path
 
-import edge_tts
+from gtts import gTTS
 
 SR = 48000
 DURATION = 30.0
 TOTAL_SAMPLES = int(SR * DURATION)
-
-VOICE = os.environ.get("VO_VOICE", "id-ID-ArdiNeural")
-RATE = os.environ.get("VO_RATE", "+0%")
 
 SEGMENTS = [
     # (id, start_s, max_slot_s, text)
@@ -61,12 +57,12 @@ SEGMENTS = [
 ]
 
 
-async def synth_vo(work_dir: Path) -> list[tuple[str, float, float, Path]]:
+def synth_vo(work_dir: Path) -> list[tuple[str, float, float, Path]]:
     out = []
     for seg_id, start_s, max_slot, text in SEGMENTS:
         mp3_path = work_dir / f"{seg_id}.mp3"
-        comm = edge_tts.Communicate(text=text, voice=VOICE, rate=RATE)
-        await comm.save(str(mp3_path))
+        tts = gTTS(text=text, lang="id", tld="co.id", slow=False)
+        tts.save(str(mp3_path))
         out.append((seg_id, start_s, max_slot, mp3_path))
     return out
 

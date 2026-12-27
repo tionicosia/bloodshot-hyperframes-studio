@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>Panduan Lengkap Lakban — Bening vs Coklat, 40/45/48 Mic, Kertas vs Kain</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #0a0d15;
+        font-family: "Inter", sans-serif;
+        color: #f8fafc;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+      #bg-fallback {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(circle at 78% 44%, rgba(56, 189, 248, 0.16), transparent 44%),
+          radial-gradient(circle at 18% 80%, rgba(244, 63, 94, 0.14), transparent 46%),
+          linear-gradient(135deg, #0a0d15 0%, #111827 100%);
+      }
+      #bg-video {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        object-fit: cover;
+        z-index: 1;
+      }
+      #left-scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: linear-gradient(
+          90deg,
+          rgba(10, 13, 21, 0.96) 0%,
+          rgba(10, 13, 21, 0.88) 54%,
+          rgba(10, 13, 21, 0.18) 68%,
+          rgba(10, 13, 21, 0) 100%
+        );
+      }
+
+      /* Top chapter indicator */
+      #top-bar {
+        position: absolute;
+        left: 112px;
+        top: 56px;
+        width: 1020px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 5;
+      }
+      .brand-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(248, 250, 252, 0.18);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: #e2e8f0;
+      }
+      .live-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #38bdf8;
+      }
+      .chapter-dots {
+        display: flex;
+        gap: 10px;
+      }
+      .ch-pill {
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 15px;
+        font-weight: 700;
+        background: rgba(30, 41, 59, 0.72);
+        color: #94a3b8;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+      }
+
+      /* Scene container */
+      .clip.scene {
+        position: absolute;
+        left: 112px;
+        top: 136px;
+        width: 1020px;
+        height: 820px;
+        z-index: 4;
+      }
+
+      /* Typography */
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        margin-bottom: 18px;
+      }
+      .k-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+      }
+      .h1-hero {
+        font-size: 80px;
+        font-weight: 900;
+        line-height: 1.03;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+        margin-bottom: 22px;
+      }
+      .h2-title {
+        font-size: 56px;
+        font-weight: 900;
+        line-height: 1.08;
+        letter-spacing: -0.025em;
+        color: #ffffff;
+        margin-bottom: 26px;
+      }
+      .lead {
+        font-size: 30px;
+        line-height: 1.42;
+        color: #cbd5e1;
+        margin-bottom: 34px;
+        max-width: 900px;
+      }
+
+      /* Preview pills on Hook */
+      .topic-grid {
+        display: flex;
+        gap: 18px;
+      }
+      .topic-card {
+        flex: 1;
+        padding: 24px;
+        border-radius: 20px;
+        background: rgba(15, 23, 42, 0.86);
+        border: 1px solid rgba(248, 250, 252, 0.15);
+      }
+      .topic-num {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+      .topic-name {
+        font-size: 26px;
+        font-weight: 800;
+        color: #ffffff;
+        margin-bottom: 6px;
+      }
+      .topic-sub {
+        font-size: 20px;
+        color: #94a3b8;
+        line-height: 1.3;
+      }
+
+      /* 2-column comparison cards */
+      .compare-grid {
+        display: flex;
+        gap: 24px;
+      }
+      .compare-card {
+        flex: 1;
+        padding: 28px;
+        border-radius: 24px;
+        background: rgba(15, 23, 42, 0.86);
+        border: 2px solid rgba(148, 163, 184, 0.2);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .card-clear { border-color: rgba(186, 230, 253, 0.65); }
+      .card-brown { border-color: rgba(194, 134, 76, 0.72); }
+      .card-paper { border-color: rgba(238, 224, 182, 0.72); }
+      .card-cloth { border-color: rgba(20, 184, 166, 0.72); }
+
+      .swatch-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .swatch-badge {
+        width: 64px;
+        height: 40px;
+        border-radius: 10px;
+      }
+      .sw-clear {
+        background: linear-gradient(135deg, rgba(224, 242, 254, 0.35), rgba(186, 230, 253, 0.12));
+        border: 2px dashed #bae6fd;
+      }
+      .sw-brown {
+        background: linear-gradient(135deg, #c2864c, #925c2b);
+        border: 2px solid #eab676;
+      }
+      .sw-paper {
+        background: repeating-linear-gradient(
+          90deg,
+          #eee0b6 0px,
+          #eee0b6 8px,
+          #e2cf99 8px,
+          #e2cf99 12px
+        );
+        border: 2px solid #f7eccd;
+      }
+      .sw-cloth {
+        background:
+          repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.14) 0px, rgba(255, 255, 255, 0.14) 3px, transparent 3px, transparent 8px),
+          repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0px, rgba(255, 255, 255, 0.14) 3px, #0f766e 3px, #0f766e 8px);
+        border: 2px solid #2dd4bf;
+      }
+
+      .card-head {
+        font-size: 32px;
+        font-weight: 800;
+        color: #ffffff;
+      }
+      .card-tag {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 16px;
+        font-weight: 700;
+        color: #cbd5e1;
+      }
+      .pt-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 6px;
+      }
+      .pt-item {
+        font-size: 23px;
+        line-height: 1.35;
+        color: #e2e8f0;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: rgba(30, 41, 59, 0.72);
+      }
+      .best-for {
+        margin-top: auto;
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 20px;
+        font-weight: 700;
+        background: rgba(2, 6, 23, 0.65);
+        color: #f8fafc;
+      }
+
+      /* Micron section */
+      .micron-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .mic-row {
+        padding: 22px 26px;
+        border-radius: 20px;
+        background: rgba(15, 23, 42, 0.88);
+        border-left: 8px solid #64748b;
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+      .mic-row-40 { border-left-color: #f59e0b; }
+      .mic-row-45 { border-left-color: #38bdf8; }
+      .mic-row-48 { border-left-color: #f43f5e; }
+
+      .mic-big {
+        min-width: 195px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 54px;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .mic-info {
+        flex: 1;
+      }
+      .mic-head {
+        font-size: 28px;
+        font-weight: 800;
+        color: #ffffff;
+        margin-bottom: 6px;
+      }
+      .mic-desc {
+        font-size: 22px;
+        line-height: 1.35;
+        color: #cbd5e1;
+      }
+      .mic-meter {
+        margin-top: 12px;
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(51, 65, 85, 0.7);
+        overflow: hidden;
+      }
+      .mic-fill {
+        height: 100%;
+        border-radius: 999px;
+        transform-origin: left center;
+      }
+      .mf-40 { width: 58%; background: #f59e0b; }
+      .mf-45 { width: 78%; background: #38bdf8; }
+      .mf-48 { width: 100%; background: #f43f5e; }
+
+      .layer-note {
+        margin-top: 18px;
+        padding: 16px 22px;
+        border-radius: 16px;
+        background: rgba(30, 41, 59, 0.78);
+        font-size: 21px;
+        color: #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      /* Summary cheat sheet */
+      .cheat-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        margin-bottom: 28px;
+      }
+      .cheat-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 28px;
+        border-radius: 18px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(248, 250, 252, 0.16);
+      }
+      .cheat-key {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 24px;
+        font-weight: 800;
+      }
+      .cheat-val {
+        font-size: 25px;
+        color: #e2e8f0;
+        font-weight: 600;
+      }
+      .cta-box {
+        padding: 22px 28px;
+        border-radius: 18px;
+        background: linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(244, 63, 94, 0.22));
+        border: 1px solid rgba(248, 250, 252, 0.25);
+        font-size: 30px;
+        font-weight: 800;
+        color: #ffffff;
+      }
+
+      /* Color utilities */
+      .c-clear { color: #bae6fd; }
+      .c-brown { color: #eab676; }
+      .c-amber { color: #fbbf24; }
+      .c-cyan { color: #38bdf8; }
+      .c-coral { color: #fb7185; }
+      .c-paper { color: #eee0b6; }
+      .c-cloth { color: #2dd4bf; }
+
+      /* Bottom progress bar */
+      #progress-wrap {
+        position: absolute;
+        left: 112px;
+        bottom: 56px;
+        width: 1020px;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.24);
+        overflow: hidden;
+        z-index: 6;
+      }
+      #progress-fill {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, #bae6fd 0%, #f59e0b 35%, #38bdf8 55%, #f43f5e 72%, #2dd4bf 100%);
+        transform-origin: left center;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div id="bg-fallback"></div>
+
+      <!-- Bloodshot 30s studio visual (muted; audio carried cleanly on track 5) -->
+      <video
+        id="bg-video"
+        class="clip"
+        src="bloodshot_clip.mp4"
+        data-start="0"
+        data-duration="30"
+        data-track-index="0"
+        muted
+      ></video>
+
+      <!-- Bloodshot 48 kHz synthesized SFX soundtrack -->
+      <audio
+        id="sfx-track"
+        src="bloodshot_sfx.wav"
+        data-start="0"
+        data-duration="30"
+        data-track-index="5"
+        data-volume="1.0"
+      ></audio>
+
+      <div id="left-scrim"></div>
+
+      <!-- Persistent Top Header -->
+      <div id="top-bar">
+        <div class="brand-tag">
+          <span class="live-dot"></span>
+          <span>EDUKASI PACKING • 30 DETIK</span>
+        </div>
+        <div class="chapter-dots">
+          <span id="nav-1" class="ch-pill">01 WARNA</span>
+          <span id="nav-2" class="ch-pill">02 MIKRON</span>
+          <span id="nav-3" class="ch-pill">03 BAHAN</span>
+        </div>
+      </div>
+
+      <!-- SCENE 0 (0.0s - 3.5s): HOOK -->
+      <div id="scene-hook" class="clip scene" data-start="0" data-duration="3.5" data-track-index="1">
+        <div id="hook-wrap">
+          <div class="kicker c-cyan">
+            <span class="k-dot" style="background:#38bdf8"></span>
+            <span>PANDUAN CEPAT PILIH LAKBAN</span>
+          </div>
+          <h1 class="h1-hero">JANGAN SALAH<br />PILIH LAKBAN!</h1>
+          <p class="lead">
+            Beda warna, beda ketebalan mikron, dan beda bahan — masing-masing punya fungsi khusus.
+          </p>
+          <div class="topic-grid">
+            <div id="tp-1" class="topic-card">
+              <div class="topic-num c-clear">01 • WARNA</div>
+              <div class="topic-name">Bening vs Coklat</div>
+              <div class="topic-sub">Transparansi label &amp; estetika kardus</div>
+            </div>
+            <div id="tp-2" class="topic-card">
+              <div class="topic-num c-amber">02 • TEBAL</div>
+              <div class="topic-name">40 / 45 / 48 Mic</div>
+              <div class="topic-sub">Ketebalan film &amp; daya tahan bobot</div>
+            </div>
+            <div id="tp-3" class="topic-card">
+              <div class="topic-num c-cloth">03 • BAHAN</div>
+              <div class="topic-name">Kertas vs Kain</div>
+              <div class="topic-sub">Masking rapi vs ikatan super kuat</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 1 (3.5s - 10.5s): BENING VS COKLAT -->
+      <div id="scene-color" class="clip scene" data-start="3.5" data-duration="7.0" data-track-index="1">
+        <div id="color-wrap">
+          <div class="kicker c-clear">
+            <span class="k-dot" style="background:#bae6fd"></span>
+            <span>01 / 03 • PERBEDAAN FUNGSI WARNA</span>
+          </div>
+          <h2 class="h2-title">Lakban Bening vs Coklat</h2>
+          <div class="compare-grid">
+            <div id="card-clear" class="compare-card card-clear">
+              <div class="swatch-row">
+                <div class="swatch-badge sw-clear"></div>
+                <div>
+                  <div class="card-head c-clear">BENING</div>
+                  <div class="card-tag">CLEAR OPP TAPE</div>
+                </div>
+              </div>
+              <div class="pt-list">
+                <div class="pt-item">Transparan — resi, barcode &amp; teks di bawahnya tetap terbaca jelas.</div>
+                <div class="pt-item">Tampilan bersih dan modern untuk kotak warna/putih.</div>
+                <div class="pt-item">Bisa melapisi label pengiriman agar tahan air.</div>
+              </div>
+              <div class="best-for">Pas untuk: Paket olshop, segel resi &amp; dus custom.</div>
+            </div>
+
+            <div id="card-brown" class="compare-card card-brown">
+              <div class="swatch-row">
+                <div class="swatch-badge sw-brown"></div>
+                <div>
+                  <div class="card-head c-brown">COKLAT</div>
+                  <div class="card-tag">TAN / KRAFT OPP</div>
+                </div>
+              </div>
+              <div class="pt-list">
+                <div class="pt-item">Warna menyatu dengan kardus coklat (kraft) sehingga tampak rapi.</div>
+                <div class="pt-item">Menutup bekas lakban lama, tulisan, atau sambungan kardus.</div>
+                <div class="pt-item">Mudah terlihat jika segel dibuka/dirusak saat pengiriman.</div>
+              </div>
+              <div class="best-for">Pas untuk: Kardus ekspedisi, gudang &amp; pindahan.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 2 (10.5s - 19.0s): 40, 45, 48 MICRON -->
+      <div id="scene-micron" class="clip scene" data-start="10.5" data-duration="8.5" data-track-index="1">
+        <div id="micron-wrap">
+          <div class="kicker c-amber">
+            <span class="k-dot" style="background:#f59e0b"></span>
+            <span>02 / 03 • KETEBALAN FILM + LEM (MIKRON)</span>
+          </div>
+          <h2 class="h2-title">Perbedaan 40, 45 &amp; 48 Micron</h2>
+          <div class="micron-stack">
+            <div id="mic-40" class="mic-row mic-row-40">
+              <div class="mic-big c-amber">40<span style="font-size:26px"> μm</span></div>
+              <div class="mic-info">
+                <div class="mic-head">Ekonomis &amp; Ringan (&lt; 2 kg)</div>
+                <div class="mic-desc">Paling tipis dan hemat biaya. Cocok untuk kardus tipis, dokumen, dan paket ringan.</div>
+                <div class="mic-meter"><div id="mf-40" class="mic-fill mf-40"></div></div>
+              </div>
+            </div>
+
+            <div id="mic-45" class="mic-row mic-row-45">
+              <div class="mic-big c-cyan">45<span style="font-size:26px"> μm</span></div>
+              <div class="mic-info">
+                <div class="mic-head">Standar Serbaguna (2 – 5 kg)</div>
+                <div class="mic-desc">Keseimbangan terbaik antara lentur, kuat, dan rekat. Pilihan utama paket harian &amp; olshop.</div>
+                <div class="mic-meter"><div id="mf-45" class="mic-fill mf-45"></div></div>
+              </div>
+            </div>
+
+            <div id="mic-48" class="mic-row mic-row-48">
+              <div class="mic-big c-coral">48<span style="font-size:26px"> μm</span></div>
+              <div class="mic-info">
+                <div class="mic-head">Heavy Duty / Ekstra Kuat (&gt; 5 kg)</div>
+                <div class="mic-desc">Film tebal &amp; lem lebih padat, tahan sobek dan guncangan untuk kargo berat &amp; jarak jauh.</div>
+                <div class="mic-meter"><div id="mf-48" class="mic-fill mf-48"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="layer-note">
+            <span><strong>Catatan:</strong> 1 mikron = 0,001 mm (total ketebalan plastik BOPP + lapisan lem akrilik).</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 3 (19.0s - 26.5s): KERTAS VS KAIN -->
+      <div id="scene-material" class="clip scene" data-start="19.0" data-duration="7.5" data-track-index="1">
+        <div id="mat-wrap">
+          <div class="kicker c-cloth">
+            <span class="k-dot" style="background:#14b8a6"></span>
+            <span>03 / 03 • PERBEDAAN BAHAN KHUSUS</span>
+          </div>
+          <h2 class="h2-title">Lakban Kertas vs Lakban Kain</h2>
+          <div class="compare-grid">
+            <div id="card-paper" class="compare-card card-paper">
+              <div class="swatch-row">
+                <div class="swatch-badge sw-paper"></div>
+                <div>
+                  <div class="card-head c-paper">KERTAS</div>
+                  <div class="card-tag">MASKING TAPE</div>
+                </div>
+              </div>
+              <div class="pt-list">
+                <div class="pt-item">Mudah disobek dengan tangan, permukaan bisa ditulis pulpen/spidol.</div>
+                <div class="pt-item">Daya rekat sedang — dilepas bersih tanpa merusak cat/kertas.</div>
+                <div class="pt-item">Tidak tahan air dan bukan untuk beban berat.</div>
+              </div>
+              <div class="best-for">Pas untuk: Pengecatan tembok, label sementara &amp; DIY.</div>
+            </div>
+
+            <div id="card-cloth" class="compare-card card-cloth">
+              <div class="swatch-row">
+                <div class="swatch-badge sw-cloth"></div>
+                <div>
+                  <div class="card-head c-cloth">KAIN</div>
+                  <div class="card-tag">CLOTH / DUCT TAPE</div>
+                </div>
+              </div>
+              <div class="pt-list">
+                <div class="pt-item">Berbasis serat kain tenun — sangat kuat tarik &amp; tidak mudah sobek.</div>
+                <div class="pt-item">Lem agresif menempel erat di permukaan kasar, tahan lembap.</div>
+                <div class="pt-item">Fleksibel mengikuti lekukan, awet untuk penggunaan berat.</div>
+              </div>
+              <div class="best-for">Pas untuk: Jilid buku, ikat kabel, karpet &amp; kargo berat.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 4 (26.5s - 30.0s): SUMMARY -->
+      <div id="scene-summary" class="clip scene" data-start="26.5" data-duration="3.5" data-track-index="1">
+        <div id="sum-wrap">
+          <div class="kicker c-cyan">
+            <span class="k-dot" style="background:#38bdf8"></span>
+            <span>RINGKASAN CEPAT</span>
+          </div>
+          <h2 class="h2-title">Pilih Sesuai Kebutuhanmu</h2>
+          <div class="cheat-grid">
+            <div id="ch-1" class="cheat-row">
+              <span class="cheat-key c-clear">WARNA</span>
+              <span class="cheat-val">Bening = Resi &amp; Transparan • Coklat = Kardus Rapi</span>
+            </div>
+            <div id="ch-2" class="cheat-row">
+              <span class="cheat-key c-amber">MIKRON</span>
+              <span class="cheat-val">40 Ringan • 45 Standar Olshop • 48 Berat / Kargo</span>
+            </div>
+            <div id="ch-3" class="cheat-row">
+              <span class="cheat-key c-cloth">BAHAN</span>
+              <span class="cheat-val">Kertas = Masking &amp; Tulis • Kain = Super Kuat</span>
+            </div>
+          </div>
+          <div id="cta-box" class="cta-box">
+            Simpan panduan ini biar packing selalu aman &amp; hemat!
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress bar -->
+      <div id="progress-wrap">
+        <div id="progress-fill"></div>
+      </div>
+    </div>
+
+    <script src="gsap.min.js"></script>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Continuous 30s progress bar
+      tl.fromTo("#progress-fill", { scaleX: 0 }, { scaleX: 1, duration: 30, ease: "none" }, 0);
+
+      // Scene 0: Hook (0.0 - 3.5s)
+      tl.fromTo("#hook-wrap", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.05);
+      tl.fromTo("#tp-1", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.45);
+      tl.fromTo("#tp-2", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.62);
+      tl.fromTo("#tp-3", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.78);
+      tl.to("#hook-wrap", { opacity: 0, y: -18, duration: 0.25, ease: "power2.in" }, 3.22);
+
+      // Nav pill highlights
+      tl.to("#nav-1", { backgroundColor: "rgba(186, 230, 253, 0.22)", color: "#ffffff", borderColor: "#bae6fd", duration: 0.25 }, 3.5);
+      tl.to("#nav-1", { backgroundColor: "rgba(30, 41, 59, 0.72)", color: "#94a3b8", borderColor: "rgba(148, 163, 184, 0.2)", duration: 0.25 }, 10.5);
+      tl.to("#nav-2", { backgroundColor: "rgba(245, 158, 11, 0.22)", color: "#ffffff", borderColor: "#f59e0b", duration: 0.25 }, 10.5);
+      tl.to("#nav-2", { backgroundColor: "rgba(30, 41, 59, 0.72)", color: "#94a3b8", borderColor: "rgba(148, 163, 184, 0.2)", duration: 0.25 }, 19.0);
+      tl.to("#nav-3", { backgroundColor: "rgba(20, 184, 166, 0.22)", color: "#ffffff", borderColor: "#14b8a6", duration: 0.25 }, 19.0);
+      tl.to("#nav-3", { backgroundColor: "rgba(30, 41, 59, 0.72)", color: "#94a3b8", borderColor: "rgba(148, 163, 184, 0.2)", duration: 0.25 }, 26.5);
+
+      // Scene 1: Clear vs Brown (3.5 - 10.5s)
+      tl.fromTo("#color-wrap", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 3.5);
+      tl.fromTo("#card-clear", { opacity: 0, y: 30, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "power3.out" }, 3.55);
+      tl.fromTo("#card-brown", { opacity: 0.28, y: 30, scale: 0.96 }, { opacity: 0.48, y: 0, scale: 0.98, duration: 0.45, ease: "power2.out" }, 3.7);
+      // Spotlight shifts to Brown at 7.0s
+      tl.to("#card-clear", { opacity: 0.58, scale: 0.98, duration: 0.35, ease: "power2.out" }, 7.0);
+      tl.to("#card-brown", { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out" }, 7.0);
+      tl.to("#color-wrap", { opacity: 0, y: -18, duration: 0.25, ease: "power2.in" }, 10.22);
+
+      // Scene 2: 40, 45, 48 Micron (10.5 - 19.0s)
+      tl.fromTo("#micron-wrap", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 10.5);
+      tl.fromTo("#mic-40", { opacity: 0, x: -32 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 10.55);
+      tl.fromTo("#mf-40", { scaleX: 0 }, { scaleX: 1, duration: 0.65, ease: "power3.out" }, 10.75);
+
+      tl.fromTo("#mic-45", { opacity: 0.22, x: -32 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 13.3);
+      tl.fromTo("#mf-45", { scaleX: 0 }, { scaleX: 1, duration: 0.65, ease: "power3.out" }, 13.5);
+
+      tl.fromTo("#mic-48", { opacity: 0.22, x: -32 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 16.1);
+      tl.fromTo("#mf-48", { scaleX: 0 }, { scaleX: 1, duration: 0.65, ease: "power3.out" }, 16.3);
+      tl.to("#micron-wrap", { opacity: 0, y: -18, duration: 0.25, ease: "power2.in" }, 18.72);
+
+      // Scene 3: Paper vs Cloth (19.0 - 26.5s)
+      tl.fromTo("#mat-wrap", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 19.0);
+      tl.fromTo("#card-paper", { opacity: 0, y: 30, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "power3.out" }, 19.05);
+      tl.fromTo("#card-cloth", { opacity: 0.28, y: 30, scale: 0.96 }, { opacity: 0.48, y: 0, scale: 0.98, duration: 0.45, ease: "power2.out" }, 19.2);
+      // Spotlight shifts to Cloth at 22.7s
+      tl.to("#card-paper", { opacity: 0.58, scale: 0.98, duration: 0.35, ease: "power2.out" }, 22.7);
+      tl.to("#card-cloth", { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out" }, 22.7);
+      tl.to("#mat-wrap", { opacity: 0, y: -18, duration: 0.25, ease: "power2.in" }, 26.22);
+
+      // Scene 4: Summary (26.5 - 30.0s)
+      tl.fromTo("#sum-wrap", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.38, ease: "power3.out" }, 26.5);
+      tl.fromTo("#ch-1", { opacity: 0, x: -26 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, 26.62);
+      tl.fromTo("#ch-2", { opacity: 0, x: -26 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, 26.78);
+      tl.fromTo("#ch-3", { opacity: 0, x: -26 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, 26.94);
+      tl.fromTo("#cta-box", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 27.18);
+
+      window.__timelines = { main: tl };
+    </script>
+  </body>
+</html>

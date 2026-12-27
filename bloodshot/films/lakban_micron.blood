@@ -1,0 +1,202 @@
+/// Lakban Micron. 15-second studio visual and SFX comparing 42, 45, and 48 micron packing tape.
+/// Stage coordinates: 960 x 540 points (renders 1920 x 1080 at 2x).
+namespace bloodshot.lakban_micron
+
+priv const INK: ui.Color = ui.Color.srgb(11u8, 14u8, 22u8, 1.0)
+priv const GRID: ui.Color = ui.Color.srgb(30u8, 38u8, 54u8, 1.0)
+priv const DULL: ui.Color = ui.Color.srgb(66u8, 76u8, 96u8, 1.0)
+priv const CORE: ui.Color = ui.Color.srgb(198u8, 166u8, 126u8, 1.0)
+priv const AMBER: ui.Color = ui.Color.srgb(245u8, 158u8, 11u8, 1.0)
+priv const CYAN: ui.Color = ui.Color.srgb(56u8, 189u8, 248u8, 1.0)
+priv const CORAL: ui.Color = ui.Color.srgb(244u8, 63u8, 94u8, 1.0)
+priv const PAPER: ui.Color = ui.Color.srgb(241u8, 245u8, 249u8, 1.0)
+
+priv const CX: f32 = 735.0
+priv const CY: f32 = 246.0
+
+priv fn disc(mut view: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, r: f32, ink: ui.Color) {
+    let rect = ui.Rect.new(x - r, y - r, 2.0 * r, 2.0 * r)
+    let _ = bloodshot.draw_panel_spec(mut view, key, rect, bloodshot.PanelSpec { radius: r, fill: ink })
+}
+
+priv fn tape_roll(
+    mut v: ui.View<bloodshot.PreviewMsg>,
+    prefix: str,
+    x: f32,
+    y: f32,
+    outer_r: f32,
+    core_r: f32,
+    accent: ui.Color,
+    glow: f32
+) {
+    let outer_ink = bloodshot.mix_color(accent, PAPER, glow * 0.45)
+    disc(mut v, "${prefix}_outer", x, y, outer_r, outer_ink)
+    disc(mut v, "${prefix}_mid", x, y, outer_r - 7.0, bloodshot.mix_color(INK, accent, 0.28 + glow * 0.2))
+    disc(mut v, "${prefix}_core", x, y, core_r, CORE)
+    disc(mut v, "${prefix}_hole", x, y, core_r - 9.0, INK)
+}
+
+@derive(Copy)
+pub struct TapeRig {
+    pub label_42_w: f32
+    pub label_45_w: f32
+    pub label_48_w: f32
+}
+
+impl bloodshot.Painter for TapeRig {
+    fn draw(r: TapeRig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let t42 = bloodshot.ms(2500)
+        let t45 = bloodshot.ms(6000)
+        let t48 = bloodshot.ms(9500)
+        let tsum = bloodshot.ms(13000)
+
+        let intro = bloodshot.ramp(t, bloodshot.ms(100), bloodshot.ms(450))
+        let in42 = bloodshot.ramp(t, t42, bloodshot.ms(260))
+        let out42 = bloodshot.ramp(t, t45, bloodshot.ms(220))
+        let a42 = in42 * (1.0 - out42)
+
+        let in45 = bloodshot.ramp(t, t45, bloodshot.ms(260))
+        let out45 = bloodshot.ramp(t, t48, bloodshot.ms(220))
+        let a45 = in45 * (1.0 - out45)
+
+        let in48 = bloodshot.ramp(t, t48, bloodshot.ms(260))
+        let out48 = bloodshot.ramp(t, tsum, bloodshot.ms(220))
+        let a48 = in48 * (1.0 - out48)
+
+        let asum = bloodshot.ramp(t, tsum, bloodshot.ms(260))
+
+        let flash42 = bloodshot.ramp(t, t42, bloodshot.ms(30)) * bloodshot.flash(t, t42, bloodshot.ms(380))
+        let flash45 = bloodshot.ramp(t, t45, bloodshot.ms(30)) * bloodshot.flash(t, t45, bloodshot.ms(380))
+        let flash48 = bloodshot.ramp(t, t48, bloodshot.ms(30)) * bloodshot.flash(t, t48, bloodshot.ms(420))
+        let flashsum = bloodshot.ramp(t, tsum, bloodshot.ms(30)) * bloodshot.flash(t, tsum, bloodshot.ms(480))
+
+        let root_st = v.style(ui.Style { bg: .Some(INK) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade.apple_dark())
+
+            // Subtle technical divider and measurement grid on right half.
+            let divider = ui.Rect.new(548.0, 56.0, 1.0, 428.0)
+            let _ = bloodshot.draw_panel_spec(mut v, "divider", divider, bloodshot.PanelSpec { fill: GRID })
+            for i in 0..9 {
+                let y = 72.0 + i.to_f32() * 48.0
+                let tick = ui.Rect.new(556.0, y, 360.0, 1.0)
+                let _ = bloodshot.draw_panel_spec(mut v, "grid_h$i", tick, bloodshot.PanelSpec { fill: GRID })
+            }
+
+            // Active accent color for the hero tape roll.
+            let roll_color_1 = bloodshot.mix_color(DULL, AMBER, in42)
+            let roll_color_2 = bloodshot.mix_color(roll_color_1, CYAN, in45)
+            let roll_color_3 = bloodshot.mix_color(roll_color_2, CORAL, in48)
+            let roll_color = bloodshot.mix_color(roll_color_3, PAPER, asum * 0.25)
+
+            // Outer radius visually grows with micron thickness (42 -> 45 -> 48).
+            let base_r = 76.0 + 18.0 * intro
+            let thickness_bonus = 8.0 * in42 + 16.0 * in45 + 22.0 * in48
+            let hero_r = base_r + thickness_bonus
+            let core_r = 44.0
+            let glow = flash42 + flash45 + flash48 + flashsum
+
+            // Soft halo ring behind hero tape roll.
+            disc(mut v, "halo", CX, CY, hero_r + 16.0, bloodshot.mix_color(INK, roll_color, 0.14 + glow * 0.22))
+            tape_roll(mut v, "hero", CX, CY, hero_r, core_r, roll_color, glow)
+
+            // Cross-section thickness comparison bars (42, 45, 48 mic) at bottom right.
+            let bar_x = 590.0
+            let bar_y = 408.0
+            let bar_w = 290.0
+
+            // 42 mic bar
+            let w42 = bar_w * (0.58 * intro)
+            let c42 = bloodshot.mix_color(DULL, AMBER, a42 + asum)
+            let _ = bloodshot.draw_panel_spec(mut v, "bg42", ui.Rect.new(bar_x, bar_y, bar_w, 12.0), bloodshot.PanelSpec { radius: 6.0, fill: GRID })
+            let _ = bloodshot.draw_panel_spec(mut v, "bar42", ui.Rect.new(bar_x, bar_y, w42, 12.0), bloodshot.PanelSpec { radius: 6.0, fill: bloodshot.mix_color(c42, PAPER, flash42 * 0.5) })
+
+            // 45 mic bar
+            let w45 = bar_w * (0.78 * intro)
+            let c45 = bloodshot.mix_color(DULL, CYAN, a45 + asum)
+            let _ = bloodshot.draw_panel_spec(mut v, "bg45", ui.Rect.new(bar_x, bar_y + 26.0, bar_w, 15.0), bloodshot.PanelSpec { radius: 7.0, fill: GRID })
+            let _ = bloodshot.draw_panel_spec(mut v, "bar45", ui.Rect.new(bar_x, bar_y + 26.0, w45, 15.0), bloodshot.PanelSpec { radius: 7.0, fill: bloodshot.mix_color(c45, PAPER, flash45 * 0.5) })
+
+            // 48 mic bar
+            let w48 = bar_w * (1.0 * intro)
+            let c48 = bloodshot.mix_color(DULL, CORAL, a48 + asum)
+            let _ = bloodshot.draw_panel_spec(mut v, "bg48", ui.Rect.new(bar_x, bar_y + 55.0, bar_w, 19.0), bloodshot.PanelSpec { radius: 9.0, fill: GRID })
+            let _ = bloodshot.draw_panel_spec(mut v, "bar48", ui.Rect.new(bar_x, bar_y + 55.0, w48, 19.0), bloodshot.PanelSpec { radius: 9.0, fill: bloodshot.mix_color(c48, PAPER, flash48 * 0.5) })
+
+            // Labels beside micron bars.
+            let lbl = bloodshot.TextSpec { size_pt: 13.0, face: ui.FACE_MEDIUM, ink: PAPER }
+            bloodshot.draw_text_spec(mut v, mut stage, "l42", "42", bloodshot.TextSpec { x: bar_x - r.label_42_w - 10.0, y: bar_y - 2.0, ink: c42, ..lbl })
+            bloodshot.draw_text_spec(mut v, mut stage, "l45", "45", bloodshot.TextSpec { x: bar_x - r.label_45_w - 10.0, y: bar_y + 25.0, ink: c45, ..lbl })
+            bloodshot.draw_text_spec(mut v, mut stage, "l48", "48", bloodshot.TextSpec { x: bar_x - r.label_48_w - 10.0, y: bar_y + 56.0, ink: c48, ..lbl })
+        }
+    }
+}
+
+pub fn lakban_micron_scene() -> bloodshot.Scene<TapeRig> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let dur = bloodshot.ms(15000)
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Intro")
+    seq.seek(bloodshot.ms(2500))
+    let _ = seq.beat("Mic42")
+    seq.seek(bloodshot.ms(6000))
+    let _ = seq.beat("Mic45")
+    seq.seek(bloodshot.ms(9500))
+    let _ = seq.beat("Mic48")
+    seq.seek(bloodshot.ms(13000))
+    let _ = seq.beat("Summary")
+    seq.seek(dur)
+
+    // Beat-synced synthesized SFX track (48 kHz stereo).
+    let track = audio.sfx.Track.new(dur, 48000u32)
+
+    // Intro tick + riser into 42 mic.
+    track.add_harmonic_tick(0.18, 523.25, 0.0, -16.0)
+    track.add_anticipation_riser(2.50, 0.32, -22.0)
+
+    // 42 mic chapter hit + subtle rhythm ticks + riser into 45 mic.
+    track.add_harmonic_tick(2.50, 440.0, -0.25, -11.0)
+    track.add_harmonic_tick(3.75, 440.0, -0.15, -21.0)
+    track.add_harmonic_tick(4.75, 493.88, -0.10, -21.0)
+    track.add_anticipation_riser(6.00, 0.32, -21.0)
+
+    // 45 mic chapter hit + rhythm ticks + riser into 48 mic.
+    track.add_harmonic_tick(6.00, 554.37, 0.0, -10.0)
+    track.add_harmonic_tick(7.25, 554.37, 0.0, -20.0)
+    track.add_harmonic_tick(8.25, 622.25, 0.05, -20.0)
+    track.add_anticipation_riser(9.50, 0.35, -20.0)
+
+    // 48 mic heavy-duty double hit + rhythm ticks + riser into summary.
+    track.add_harmonic_tick(9.50, 329.63, 0.20, -10.0)
+    track.add_harmonic_tick(9.53, 659.25, 0.25, -11.0)
+    track.add_harmonic_tick(10.75, 659.25, 0.15, -20.0)
+    track.add_harmonic_tick(11.75, 739.99, 0.10, -20.0)
+    track.add_anticipation_riser(13.00, 0.35, -19.0)
+
+    // Summary lock-in triad chime.
+    track.add_harmonic_tick(13.00, 523.25, -0.20, -11.0)
+    track.add_harmonic_tick(13.14, 659.25, 0.0, -11.0)
+    track.add_harmonic_tick(13.28, 783.99, 0.20, -10.0)
+
+    let path = "target/lakban_micron.wav"
+    bloodshot.write_wav_i16(path, track.master_clean(-20.0, -2.0))?
+
+    bloodshot.Scene<TapeRig> {
+        title: "Lakban Micron", duration_ns: dur, tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { shutter_samples: bloodshot.SubSamples(4u8), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: TapeRig {
+            label_42_w: bloodshot.exact_advance("42", 13.0, ui.FACE_MEDIUM)
+            label_45_w: bloodshot.exact_advance("45", 13.0, ui.FACE_MEDIUM)
+            label_48_w: bloodshot.exact_advance("48", 13.0, ui.FACE_MEDIUM)
+        }
+        auto_glide: true, audio: [bloodshot.AudioClip.single(path)]
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        try { bloodshot.run_cli(lakban_micron_scene()?) } catch {
+            e => { std.sys.Stdio.eprintln("Lakban Micron: ${e.detail}"); 1u8 }
+        }
+    }
+}

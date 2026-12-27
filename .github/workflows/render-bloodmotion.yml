@@ -1,0 +1,142 @@
+name: Render Video (Bloodshot + Bloodmotion)
+
+on:
+  workflow_dispatch:
+    inputs:
+      bloodshot_film:
+        description: "Bloodshot film name in bloodshot/films/ (default: lakban_edukasi)"
+        type: string
+        required: true
+        default: lakban_edukasi
+      quality:
+        description: "Bloodmotion render quality"
+        type: choice
+        required: true
+        default: high
+        options:
+          - draft
+          - standard
+          - high
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render (Bloodshot + Bloodmotion)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout studio repository
+        uses: actions/checkout@v4
+
+      - name: Prepare output directory
+        run: mkdir -p renders
+
+      # ------------------------------------------------------------------
+      # 1. Bloodshot stage (visual backbone + 48 kHz synthesized SFX)
+      # ------------------------------------------------------------------
+      - name: Clone Bloodshot engine
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/anomalyco/bloodshot.git bloodshot-engine
+
+      - name: Cache Bloodshot toolchain
+        uses: actions/cache@v4
+        with:
+          path: bloodshot-engine/.toolchain
+          key: bloodshot-tc-${{ runner.os }}-${{ hashFiles('bloodshot-engine/scripts/BLOOD_SHA') }}
+
+      - name: Setup Bloodshot toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd bloodshot-engine
+          ./scripts/bloodshot setup --no-oidn
+
+      - name: Copy custom Bloodshot films
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for f in bloodshot/films/*.blood; do
+            echo "Staging custom film: $f"
+            cp "$f" bloodshot-engine/src/examples/flagship/
+          done
+
+      - name: Verify and render Bloodshot film
+        env:
+          FILM: ${{ inputs.bloodshot_film }}
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/renders/bloodshot_${FILM}.mp4"
+          cd bloodshot-engine
+          ./scripts/bloodshot verify "$FILM"
+          ./scripts/bloodshot render "$FILM" "$OUT"
+          cp "$OUT" "$GITHUB_WORKSPACE/bloodmotion/bloodshot_clip.mp4"
+          if [[ -f "target/${FILM}.wav" ]]; then
+            cp "target/${FILM}.wav" "$GITHUB_WORKSPACE/bloodmotion/bloodshot_sfx.wav"
+          fi
+
+      # ------------------------------------------------------------------
+      # 2. Bloodmotion stage (browserless HTML/GSAP compositing & export)
+      # ------------------------------------------------------------------
+      - name: Ensure FFmpeg is installed
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            brew install ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Extract WAV fallback & stage local GSAP
+        run: |
+          set -euo pipefail
+          if [[ ! -f bloodmotion/bloodshot_sfx.wav ]]; then
+            ffmpeg -y -i bloodmotion/bloodshot_clip.mp4 -vn -c:a pcm_s16le -ar 48000 -ac 2 bloodmotion/bloodshot_sfx.wav
+          fi
+          curl -fsSLo bloodmotion/gsap.min.js https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js
+
+      - name: Install bloodmotion CLI
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/bikinmotion/bloodmotion/releases/latest/download/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/bloodmotion" --version
+          "$HOME/.local/bin/bloodmotion" doctor --json || true
+
+      - name: Check and render with bloodmotion
+        env:
+          QUALITY: ${{ inputs.quality }}
+        run: |
+          set -euo pipefail
+          bloodmotion check bloodmotion/ --json || true
+          bloodmotion render bloodmotion/ \
+            -o "$GITHUB_WORKSPACE/renders/final_bloodmotion.mp4" \
+            --quality "$QUALITY" \
+            --fps 30
+
+      # ------------------------------------------------------------------
+      # 3. Verify outputs & publish summary
+      # ------------------------------------------------------------------
+      - name: Inspect rendered videos
+        run: |
+          set -euo pipefail
+          echo "## Rendered Videos (Bloodshot + Bloodmotion)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| File | Size | Resolution | Duration |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+          shopt -s nullglob
+          for f in renders/*.mp4; do
+            size="$(du -h "$f" | cut -f1)"
+            res="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$f" || echo "n/a")"
+            dur="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$f" | awk '{printf "%.2fs", $1}' || echo "n/a")"
+            echo "| \`$(basename "$f")\` | $size | $res | $dur |" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload rendered MP4 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-bloodmotion-${{ inputs.bloodshot_film }}
+          path: renders/*.mp4
+          retention-days: 14

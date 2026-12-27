@@ -1,0 +1,138 @@
+name: Render Rice Cooker Physics (30s + VO + SFX + Music)
+
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: "Indonesian Voice Over (Ardi = Pria, Gadis = Wanita)"
+        type: choice
+        required: true
+        default: id-ID-ArdiNeural
+        options:
+          - id-ID-ArdiNeural
+          - id-ID-GadisNeural
+      quality:
+        description: "Bloodmotion render quality"
+        type: choice
+        required: true
+        default: high
+        options:
+          - draft
+          - standard
+          - high
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render Rice Cooker 30s (VO + SFX + Music)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout studio repository
+        uses: actions/checkout@v4
+
+      - name: Prepare output directory
+        run: mkdir -p renders
+
+      # ------------------------------------------------------------------
+      # 1. Bloodshot stage (thermal studio backdrop + mechanical SFX)
+      # ------------------------------------------------------------------
+      - name: Clone Bloodshot engine
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/anomalyco/bloodshot.git bloodshot-engine
+
+      - name: Cache Bloodshot toolchain
+        uses: actions/cache@v4
+        with:
+          path: bloodshot-engine/.toolchain
+          key: bloodshot-tc-${{ runner.os }}-${{ hashFiles('bloodshot-engine/scripts/BLOOD_SHA') }}
+
+      - name: Setup Bloodshot toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd bloodshot-engine
+          ./scripts/bloodshot setup --no-oidn
+
+      - name: Stage and render Bloodshot rice_cooker film
+        run: |
+          set -euo pipefail
+          cp bloodshot/films/rice_cooker.blood bloodshot-engine/src/examples/flagship/
+          OUT="$GITHUB_WORKSPACE/renders/bloodshot_rice_cooker.mp4"
+          cd bloodshot-engine
+          ./scripts/bloodshot verify rice_cooker
+          ./scripts/bloodshot render rice_cooker "$OUT"
+          cp "$OUT" "$GITHUB_WORKSPACE/bloodmotion/rice_cooker/bloodshot_clip.mp4"
+          cp "target/rice_cooker.wav" "$GITHUB_WORKSPACE/bloodmotion/rice_cooker/bloodshot_sfx.wav"
+
+      # ------------------------------------------------------------------
+      # 2. Audio stage (Indonesian Neural VO + Backing Track + Foley + SFX)
+      # ------------------------------------------------------------------
+      - name: Ensure FFmpeg is installed
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            brew install ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Build 3-layer master soundtrack (VO + SFX + Music)
+        env:
+          VO_VOICE: ${{ inputs.voice }}
+        run: |
+          set -euo pipefail
+          python3 -m venv .audio_venv
+          .audio_venv/bin/pip install --quiet --upgrade pip edge-tts
+          .audio_venv/bin/python scripts/build_rice_cooker_audio.py \
+            bloodmotion/rice_cooker/bloodshot_sfx.wav \
+            bloodmotion/rice_cooker/master_audio.wav
+
+      # ------------------------------------------------------------------
+      # 3. Bloodmotion stage (detailed cutaway SVG/GSAP compositing)
+      # ------------------------------------------------------------------
+      - name: Stage local GSAP & install bloodmotion CLI
+        run: |
+          set -euo pipefail
+          curl -fsSLo bloodmotion/rice_cooker/gsap.min.js https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js
+          curl -fsSL https://github.com/bikinmotion/bloodmotion/releases/latest/download/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/bloodmotion" --version
+
+      - name: Check and render final video with bloodmotion
+        env:
+          QUALITY: ${{ inputs.quality }}
+        run: |
+          set -euo pipefail
+          bloodmotion check bloodmotion/rice_cooker/ --json || true
+          bloodmotion render bloodmotion/rice_cooker/ \
+            -o "$GITHUB_WORKSPACE/renders/rice_cooker_final.mp4" \
+            --quality "$QUALITY" \
+            --fps 30
+
+      # ------------------------------------------------------------------
+      # 4. Verify outputs & upload MP4 artifact
+      # ------------------------------------------------------------------
+      - name: Inspect rendered videos
+        run: |
+          set -euo pipefail
+          echo "## Rice Cooker Physics (30s • VO + SFX + Backing Track)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| File | Size | Resolution | Duration |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+          for f in renders/*.mp4; do
+            size="$(du -h "$f" | cut -f1)"
+            res="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$f" || echo "n/a")"
+            dur="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$f" | awk '{printf "%.2fs", $1}' || echo "n/a")"
+            echo "| \`$(basename "$f")\` | $size | $res | $dur |" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload rendered MP4 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rice-cooker-30s-final
+          path: renders/*.mp4
+          retention-days: 14

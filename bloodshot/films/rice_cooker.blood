@@ -1,0 +1,150 @@
+/// Rice Cooker Physics. 30-second luxury dark thermal studio backdrop and synchronized mechanical SFX.
+/// Stage coordinates: 960 x 540 points (renders 1920 x 1080 at 2x).
+namespace bloodshot.rice_cooker
+
+priv const INK: ui.Color = ui.Color.srgb(7u8, 10u8, 16u8, 1.0)
+priv const SLATE: ui.Color = ui.Color.srgb(18u8, 24u8, 36u8, 1.0)
+priv const COPPER: ui.Color = ui.Color.srgb(234u8, 118u8, 48u8, 1.0)
+priv const CRIMSON: ui.Color = ui.Color.srgb(244u8, 63u8, 94u8, 1.0)
+priv const WARM_GOLD: ui.Color = ui.Color.srgb(245u8, 184u8, 65u8, 1.0)
+priv const ICE_BLUE: ui.Color = ui.Color.srgb(56u8, 189u8, 248u8, 1.0)
+priv const PAPER: ui.Color = ui.Color.srgb(241u8, 245u8, 249u8, 1.0)
+
+priv fn disc(mut view: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, r: f32, ink: ui.Color) {
+    let rect = ui.Rect.new(x - r, y - r, 2.0 * r, 2.0 * r)
+    let _ = bloodshot.draw_panel_spec(mut view, key, rect, bloodshot.PanelSpec { radius: r, fill: ink })
+}
+
+@derive(Copy)
+pub struct ThermalRig {
+    pub dummy: f32
+}
+
+impl bloodshot.Painter for ThermalRig {
+    fn draw(_r: ThermalRig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+
+        // Phase timelines matching the 30.0s script:
+        // 0.0  - 4.5s : Hook & cutaway reveal
+        // 4.5  - 11.5s: Boiling locked at 100C (copper heat + cool blue water)
+        // 11.5 - 18.5s: Water gone -> temp spike > 100C (intense crimson-copper)
+        // 18.5 - 25.5s: Curie magnet release at 21.2s -> switch to WARM
+        // 25.5 - 30.0s: Lid opens, warm golden glow
+        let in_cook = bloodshot.ramp(t, bloodshot.ms(4350), bloodshot.ms(600))
+        let in_spike = bloodshot.ramp(t, bloodshot.ms(11500), bloodshot.ms(1400))
+        let in_snap = bloodshot.ramp(t, bloodshot.ms(21200), bloodshot.ms(240))
+        let in_outro = bloodshot.ramp(t, bloodshot.ms(25500), bloodshot.ms(800))
+
+        let snap_flash = bloodshot.ramp(t, bloodshot.ms(21200), bloodshot.ms(25)) * bloodshot.flash(t, bloodshot.ms(21200), bloodshot.ms(420))
+        let cook_flash = bloodshot.ramp(t, bloodshot.ms(4350), bloodshot.ms(25)) * bloodshot.flash(t, bloodshot.ms(4350), bloodshot.ms(320))
+
+        // Ambient glow color transitions smoothly across thermal phases.
+        let c1 = bloodshot.mix_color(ICE_BLUE, COPPER, in_cook)
+        let c2 = bloodshot.mix_color(c1, CRIMSON, in_spike)
+        let ambient = bloodshot.mix_color(c2, WARM_GOLD, in_snap)
+
+        // Concentric studio lighting aura behind the rice cooker cutaway (x=280, y=280).
+        let aura_r1 = 230.0 + 36.0 * in_cook + 48.0 * in_spike - 28.0 * in_snap + 16.0 * in_outro
+        let aura_r2 = 155.0 + 24.0 * in_cook + 32.0 * in_spike - 20.0 * in_snap
+
+        let root_st = v.style(ui.Style { bg: .Some(INK) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade.apple_dark())
+
+            // Subtle luxury architectural grid lines.
+            for i in 0..8 {
+                let y = 60.0 + i.to_f32() * 64.0
+                let line = ui.Rect.new(36.0, y, 888.0, 1.0)
+                let _ = bloodshot.draw_panel_spec(mut v, "hgrid$i", line, bloodshot.PanelSpec { fill: SLATE })
+            }
+
+            // Soft layered thermal studio light behind the cutaway pot.
+            disc(mut v, "aura_outer", 290.0, 286.0, aura_r1, bloodshot.mix_color(INK, ambient, 0.11 + snap_flash * 0.18 + cook_flash * 0.10))
+            disc(mut v, "aura_mid", 290.0, 286.0, aura_r2, bloodshot.mix_color(INK, ambient, 0.18 + snap_flash * 0.24))
+
+            // Secondary subtle telemetry accent glow on right panel.
+            disc(mut v, "aura_right", 730.0, 220.0, 170.0, bloodshot.mix_color(INK, ambient, 0.08 + in_spike * 0.06 - in_snap * 0.04))
+
+            // Subtle rising thermal highlight ring on snap.
+            let ring_r = 90.0 + 180.0 * in_snap
+            let ring_ink = bloodshot.mix_color(INK, PAPER, snap_flash * 0.22)
+            disc(mut v, "snap_ring", 290.0, 390.0, ring_r, ring_ink)
+        }
+    }
+}
+
+pub fn rice_cooker_scene() -> bloodshot.Scene<ThermalRig> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let dur = bloodshot.ms(30000)
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Hook")
+    seq.seek(bloodshot.ms(4350))
+    let _ = seq.beat("CookClick")
+    seq.seek(bloodshot.ms(11500))
+    let _ = seq.beat("TempSpike")
+    seq.seek(bloodshot.ms(18500))
+    let _ = seq.beat("CurieZoom")
+    seq.seek(bloodshot.ms(21200))
+    let _ = seq.beat("MagnetSnap")
+    seq.seek(bloodshot.ms(25500))
+    let _ = seq.beat("SteamOutro")
+    seq.seek(dur)
+
+    // Precision mechanical & thermal SFX track (48 kHz stereo).
+    let track = audio.sfx.Track.new(dur, 48000u32)
+
+    // 0.15s: Subtle studio intro tone
+    track.add_harmonic_tick(0.15, 293.66, 0.0, -18.0)
+
+    // 4.35s: Mechanical COOK switch press (*KLIK!*)
+    track.add_anticipation_riser(4.35, 0.22, -24.0)
+    track.add_harmonic_tick(4.35, 320.0, -0.15, -9.5)
+    track.add_harmonic_tick(4.37, 880.0, -0.15, -13.0)
+
+    // 6.2s - 10.5s: Subtle thermal lock ticks at 100C
+    track.add_harmonic_tick(6.50, 440.0, 0.15, -21.0)
+    track.add_harmonic_tick(8.50, 440.0, 0.15, -21.0)
+    track.add_harmonic_tick(10.50, 440.0, 0.15, -21.0)
+
+    // 11.5s - 18.5s: Water gone -> rising thermal tension
+    track.add_anticipation_riser(12.20, 0.45, -21.0)
+    track.add_harmonic_tick(12.20, 523.25, 0.20, -14.0)
+    track.add_harmonic_tick(14.50, 587.33, 0.20, -16.0)
+    track.add_harmonic_tick(16.80, 659.25, 0.20, -15.0)
+
+    // 18.5s: Curie-point magnet close-up transition
+    track.add_anticipation_riser(18.60, 0.30, -22.0)
+    track.add_harmonic_tick(18.60, 493.88, -0.10, -16.0)
+
+    // 21.20s: ICONIC mechanical spring-magnet *CETEK / CLACK!*
+    track.add_anticipation_riser(21.20, 0.35, -19.0)
+    track.add_harmonic_tick(21.20, 210.0, 0.0, -6.5)
+    track.add_harmonic_tick(21.21, 980.0, 0.0, -7.5)
+    track.add_harmonic_tick(21.24, 1480.0, 0.05, -11.0)
+    // Warm mode shimmer chime
+    track.add_harmonic_tick(21.48, 587.33, -0.15, -13.0)
+    track.add_harmonic_tick(21.62, 880.00, 0.15, -13.0)
+
+    // 25.5s: Lid opens + warm resolution triad
+    track.add_harmonic_tick(25.55, 440.00, -0.20, -14.0)
+    track.add_harmonic_tick(25.70, 554.37, 0.0, -14.0)
+    track.add_harmonic_tick(25.85, 659.25, 0.20, -13.0)
+    track.add_harmonic_tick(28.80, 880.00, 0.0, -17.0)
+
+    let path = "target/rice_cooker.wav"
+    bloodshot.write_wav_i16(path, track.master_clean(-18.0, -2.0))?
+
+    bloodshot.Scene<ThermalRig> {
+        title: "Rice Cooker Physics 30s", duration_ns: dur, tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { shutter_samples: bloodshot.SubSamples(4u8), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: ThermalRig { dummy: 1.0 }
+        auto_glide: true, audio: [bloodshot.AudioClip.single(path)]
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        try { bloodshot.run_cli(rice_cooker_scene()?) } catch {
+            e => { std.sys.Stdio.eprintln("Rice Cooker: ${e.detail}"); 1u8 }
+        }
+    }
+}

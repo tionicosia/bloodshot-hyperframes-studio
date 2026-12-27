@@ -299,8 +299,8 @@ def main() -> None:
     work_dir = out_wav.parent / ".audio_tmp"
     work_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"Generating Indonesian neural VO with {VOICE}...")
-    vo_files = asyncio.run(synth_vo(work_dir))
+    print("Generating Indonesian studio Voice Over (gTTS id)...")
+    vo_files = synth_vo(work_dir)
 
     # Build stereo VO track + smooth ducking envelope
     vo_l = [0.0] * TOTAL_SAMPLES
@@ -311,9 +311,15 @@ def main() -> None:
         raw_dur = probe_duration(mp3_path)
         tempo = 1.0
         if raw_dur > max_slot:
-            tempo = min(1.22, raw_dur / max_slot)
+            tempo = min(1.30, raw_dur / max_slot)
         seg_wav = work_dir / f"{seg_id}_48k.wav"
-        af = f"atempo={tempo:.4f},highpass=f=85,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=120"
+        af = (
+            f"atempo={tempo:.4f},"
+            "highpass=f=85,"
+            "equalizer=f=220:t=q:w=1.2:g=2.0,"
+            "equalizer=f=3200:t=q:w=1.4:g=2.5,"
+            "acompressor=threshold=-18dB:ratio=2.5:attack=10:release=120"
+        )
         subprocess.check_call(
             [
                 "ffmpeg", "-y", "-v", "error",

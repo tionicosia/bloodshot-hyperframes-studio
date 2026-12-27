@@ -1,0 +1,244 @@
+/// Lakban Edukasi. 30-second studio visual and SFX covering Clear vs Brown, 40/45/48 micron, and Paper vs Cloth tape.
+/// Stage coordinates: 960 x 540 points (renders 1920 x 1080 at 2x).
+namespace bloodshot.lakban_edukasi
+
+priv const INK: ui.Color = ui.Color.srgb(10u8, 13u8, 21u8, 1.0)
+priv const GRID: ui.Color = ui.Color.srgb(28u8, 36u8, 52u8, 1.0)
+priv const DULL: ui.Color = ui.Color.srgb(68u8, 78u8, 98u8, 1.0)
+priv const MUTED_TEXT: ui.Color = ui.Color.srgb(174u8, 186u8, 208u8, 1.0)
+priv const CORE: ui.Color = ui.Color.srgb(196u8, 164u8, 124u8, 1.0)
+priv const CLEAR_ICE: ui.Color = ui.Color.srgb(186u8, 230u8, 253u8, 1.0)
+priv const KRAFT: ui.Color = ui.Color.srgb(194u8, 134u8, 76u8, 1.0)
+priv const AMBER: ui.Color = ui.Color.srgb(245u8, 158u8, 11u8, 1.0)
+priv const CYAN: ui.Color = ui.Color.srgb(56u8, 189u8, 248u8, 1.0)
+priv const CORAL: ui.Color = ui.Color.srgb(244u8, 63u8, 94u8, 1.0)
+priv const MASK_CREAM: ui.Color = ui.Color.srgb(238u8, 224u8, 182u8, 1.0)
+priv const CLOTH_TEAL: ui.Color = ui.Color.srgb(20u8, 184u8, 166u8, 1.0)
+priv const PAPER: ui.Color = ui.Color.srgb(241u8, 245u8, 249u8, 1.0)
+
+priv const CX: f32 = 752.0
+priv const CY: f32 = 236.0
+
+priv fn disc(mut view: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, r: f32, ink: ui.Color) {
+    let rect = ui.Rect.new(x - r, y - r, 2.0 * r, 2.0 * r)
+    let _ = bloodshot.draw_panel_spec(mut view, key, rect, bloodshot.PanelSpec { radius: r, fill: ink })
+}
+
+priv fn tape_roll(
+    mut v: ui.View<bloodshot.PreviewMsg>,
+    prefix: str,
+    x: f32,
+    y: f32,
+    outer_r: f32,
+    core_r: f32,
+    accent: ui.Color,
+    glow: f32
+) {
+    let outer_ink = bloodshot.mix_color(accent, PAPER, glow * 0.42)
+    disc(mut v, "${prefix}_outer", x, y, outer_r, outer_ink)
+    disc(mut v, "${prefix}_mid", x, y, outer_r - 8.0, bloodshot.mix_color(INK, accent, 0.30 + glow * 0.18))
+    disc(mut v, "${prefix}_core", x, y, core_r, CORE)
+    disc(mut v, "${prefix}_hole", x, y, core_r - 9.0, INK)
+}
+
+@derive(Copy)
+pub struct EduRig {
+    pub l40_w: f32
+    pub l45_w: f32
+    pub l48_w: f32
+}
+
+impl bloodshot.Painter for EduRig {
+    fn draw(r: EduRig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+
+        // Chapter timestamps (30.0s total):
+        // 0.0 - 3.5s:  Intro
+        // 3.5 - 10.5s: Clear (3.5s) vs Brown (7.0s)
+        // 10.5 - 19.0s: 40 mic (10.5s), 45 mic (13.3s), 48 mic (16.1s)
+        // 19.0 - 26.5s: Paper (19.0s) vs Cloth (22.7s)
+        // 26.5 - 30.0s: Summary
+        let t_clear = bloodshot.ms(3500)
+        let t_brown = bloodshot.ms(7000)
+        let t_40 = bloodshot.ms(10500)
+        let t_45 = bloodshot.ms(13300)
+        let t_48 = bloodshot.ms(16100)
+        let t_paper = bloodshot.ms(19000)
+        let t_cloth = bloodshot.ms(22700)
+        let t_sum = bloodshot.ms(26500)
+
+        let intro = bloodshot.ramp(t, bloodshot.ms(0), bloodshot.ms(550))
+        let in_clear = bloodshot.ramp(t, t_clear, bloodshot.ms(280))
+        let in_brown = bloodshot.ramp(t, t_brown, bloodshot.ms(280))
+        let in_40 = bloodshot.ramp(t, t_40, bloodshot.ms(260))
+        let in_45 = bloodshot.ramp(t, t_45, bloodshot.ms(260))
+        let in_48 = bloodshot.ramp(t, t_48, bloodshot.ms(260))
+        let in_paper = bloodshot.ramp(t, t_paper, bloodshot.ms(280))
+        let in_cloth = bloodshot.ramp(t, t_cloth, bloodshot.ms(280))
+        let in_sum = bloodshot.ramp(t, t_sum, bloodshot.ms(280))
+
+        let a40 = in_40 * (1.0 - in_45)
+        let a45 = in_45 * (1.0 - in_48)
+        let a48 = in_48 * (1.0 - in_paper)
+
+        let fl_clear = bloodshot.ramp(t, t_clear, bloodshot.ms(30)) * bloodshot.flash(t, t_clear, bloodshot.ms(360))
+        let fl_brown = bloodshot.ramp(t, t_brown, bloodshot.ms(30)) * bloodshot.flash(t, t_brown, bloodshot.ms(360))
+        let fl_40 = bloodshot.ramp(t, t_40, bloodshot.ms(30)) * bloodshot.flash(t, t_40, bloodshot.ms(360))
+        let fl_45 = bloodshot.ramp(t, t_45, bloodshot.ms(30)) * bloodshot.flash(t, t_45, bloodshot.ms(360))
+        let fl_48 = bloodshot.ramp(t, t_48, bloodshot.ms(30)) * bloodshot.flash(t, t_48, bloodshot.ms(400))
+        let fl_paper = bloodshot.ramp(t, t_paper, bloodshot.ms(30)) * bloodshot.flash(t, t_paper, bloodshot.ms(360))
+        let fl_cloth = bloodshot.ramp(t, t_cloth, bloodshot.ms(30)) * bloodshot.flash(t, t_cloth, bloodshot.ms(380))
+        let fl_sum = bloodshot.ramp(t, t_sum, bloodshot.ms(30)) * bloodshot.flash(t, t_sum, bloodshot.ms(460))
+        let glow = fl_clear + fl_brown + fl_40 + fl_45 + fl_48 + fl_paper + fl_cloth + fl_sum
+
+        // Smooth color transitions for the hero tape roll across all chapters.
+        let rc0 = bloodshot.mix_color(DULL, CLEAR_ICE, in_clear)
+        let rc1 = bloodshot.mix_color(rc0, KRAFT, in_brown)
+        let rc2 = bloodshot.mix_color(rc1, AMBER, in_40)
+        let rc3 = bloodshot.mix_color(rc2, CYAN, in_45)
+        let rc4 = bloodshot.mix_color(rc3, CORAL, in_48)
+        let rc5 = bloodshot.mix_color(rc4, MASK_CREAM, in_paper)
+        let rc6 = bloodshot.mix_color(rc5, CLOTH_TEAL, in_cloth)
+        let roll_color = bloodshot.mix_color(rc6, CYAN, in_sum * 0.5)
+
+        // Hero tape radius reflects thickness changes smoothly.
+        let mic_step = 8.0 * in_40 + 14.0 * in_45 + 18.0 * in_48 - 18.0 * in_paper + 12.0 * in_cloth - 6.0 * in_sum
+        let hero_r = 74.0 + 14.0 * intro + mic_step
+        let core_r = 42.0
+
+        let root_st = v.style(ui.Style { bg: .Some(INK) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade.apple_dark())
+
+            // Technical studio grid on the right showcase column.
+            let divider = ui.Rect.new(578.0, 48.0, 1.0, 444.0)
+            let _ = bloodshot.draw_panel_spec(mut v, "divider", divider, bloodshot.PanelSpec { fill: GRID })
+            for i in 0..9 {
+                let y = 64.0 + i.to_f32() * 50.0
+                let tick = ui.Rect.new(586.0, y, 336.0, 1.0)
+                let _ = bloodshot.draw_panel_spec(mut v, "grid_h$i", tick, bloodshot.PanelSpec { fill: GRID })
+            }
+
+            // Ambient halo + hero tape roll.
+            disc(mut v, "halo", CX, CY, hero_r + 16.0, bloodshot.mix_color(INK, roll_color, 0.14 + glow * 0.20))
+            tape_roll(mut v, "hero", CX, CY, hero_r, core_r, roll_color, glow)
+
+            // Micron thickness comparison gauge (40, 45, 48) at bottom right.
+            let bar_x = 626.0
+            let bar_y = 402.0
+            let bar_w = 276.0
+
+            let w40 = 18.0 + (bar_w * 0.54 - 18.0) * intro
+            let c40 = bloodshot.mix_color(DULL, AMBER, a40 + in_sum)
+            let t40_ink = bloodshot.mix_color(MUTED_TEXT, AMBER, a40 + in_sum)
+            let _ = bloodshot.draw_panel_spec(mut v, "bg40", ui.Rect.new(bar_x, bar_y, bar_w, 12.0), bloodshot.PanelSpec { radius: 6.0, fill: GRID })
+            let _ = bloodshot.draw_panel_spec(mut v, "bar40", ui.Rect.new(bar_x, bar_y, w40, 12.0), bloodshot.PanelSpec { radius: 6.0, fill: bloodshot.mix_color(c40, PAPER, fl_40 * 0.5) })
+
+            let w45 = 18.0 + (bar_w * 0.76 - 18.0) * intro
+            let c45 = bloodshot.mix_color(DULL, CYAN, a45 + in_sum)
+            let t45_ink = bloodshot.mix_color(MUTED_TEXT, CYAN, a45 + in_sum)
+            let _ = bloodshot.draw_panel_spec(mut v, "bg45", ui.Rect.new(bar_x, bar_y + 26.0, bar_w, 15.0), bloodshot.PanelSpec { radius: 7.0, fill: GRID })
+            let _ = bloodshot.draw_panel_spec(mut v, "bar45", ui.Rect.new(bar_x, bar_y + 26.0, w45, 15.0), bloodshot.PanelSpec { radius: 7.0, fill: bloodshot.mix_color(c45, PAPER, fl_45 * 0.5) })
+
+            let w48 = 18.0 + (bar_w - 18.0) * intro
+            let c48 = bloodshot.mix_color(DULL, CORAL, a48 + in_sum)
+            let t48_ink = bloodshot.mix_color(MUTED_TEXT, CORAL, a48 + in_sum)
+            let _ = bloodshot.draw_panel_spec(mut v, "bg48", ui.Rect.new(bar_x, bar_y + 55.0, bar_w, 19.0), bloodshot.PanelSpec { radius: 9.0, fill: GRID })
+            let _ = bloodshot.draw_panel_spec(mut v, "bar48", ui.Rect.new(bar_x, bar_y + 55.0, w48, 19.0), bloodshot.PanelSpec { radius: 9.0, fill: bloodshot.mix_color(c48, PAPER, fl_48 * 0.5) })
+
+            // High-contrast labels (>= 4.5 WCAG on INK).
+            let lbl = bloodshot.TextSpec { size_pt: 13.0, face: ui.FACE_MEDIUM, ink: PAPER }
+            bloodshot.draw_text_spec(mut v, mut stage, "l40", "40", bloodshot.TextSpec { x: bar_x - r.l40_w - 10.0, y: bar_y - 2.0, ink: t40_ink, ..lbl })
+            bloodshot.draw_text_spec(mut v, mut stage, "l45", "45", bloodshot.TextSpec { x: bar_x - r.l45_w - 10.0, y: bar_y + 25.0, ink: t45_ink, ..lbl })
+            bloodshot.draw_text_spec(mut v, mut stage, "l48", "48", bloodshot.TextSpec { x: bar_x - r.l48_w - 10.0, y: bar_y + 56.0, ink: t48_ink, ..lbl })
+        }
+    }
+}
+
+pub fn lakban_edukasi_scene() -> bloodshot.Scene<EduRig> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let dur = bloodshot.ms(30000)
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Intro")
+    seq.seek(bloodshot.ms(3500))
+    let _ = seq.beat("Clear")
+    seq.seek(bloodshot.ms(7000))
+    let _ = seq.beat("Brown")
+    seq.seek(bloodshot.ms(10500))
+    let _ = seq.beat("Mic40")
+    seq.seek(bloodshot.ms(13300))
+    let _ = seq.beat("Mic45")
+    seq.seek(bloodshot.ms(16100))
+    let _ = seq.beat("Mic48")
+    seq.seek(bloodshot.ms(19000))
+    let _ = seq.beat("Paper")
+    seq.seek(bloodshot.ms(22700))
+    let _ = seq.beat("Cloth")
+    seq.seek(bloodshot.ms(26500))
+    let _ = seq.beat("Summary")
+    seq.seek(dur)
+
+    // 30-second beat-synced synthesized SFX track (48 kHz stereo).
+    let track = audio.sfx.Track.new(dur, 48000u32)
+
+    // 0.0 - 3.5s: Intro pulse + riser into Clear vs Brown.
+    track.add_harmonic_tick(0.20, 523.25, 0.0, -15.0)
+    track.add_harmonic_tick(1.40, 659.25, -0.15, -20.0)
+    track.add_anticipation_riser(3.50, 0.36, -21.0)
+
+    // 3.5 - 10.5s: Clear (3.5s) & Brown (7.0s).
+    track.add_harmonic_tick(3.50, 587.33, -0.25, -11.0)
+    track.add_harmonic_tick(5.25, 587.33, -0.10, -21.0)
+    track.add_anticipation_riser(7.00, 0.30, -22.0)
+    track.add_harmonic_tick(7.00, 440.00, 0.25, -11.0)
+    track.add_harmonic_tick(8.75, 493.88, 0.10, -21.0)
+    track.add_anticipation_riser(10.50, 0.38, -20.0)
+
+    // 10.5 - 19.0s: 40, 45, 48 Micron ascending tonal hits.
+    track.add_harmonic_tick(10.50, 440.00, -0.25, -11.0)
+    track.add_harmonic_tick(11.90, 440.00, -0.15, -21.0)
+    track.add_anticipation_riser(13.30, 0.28, -21.0)
+    track.add_harmonic_tick(13.30, 554.37, 0.0, -10.5)
+    track.add_harmonic_tick(14.70, 554.37, 0.0, -20.5)
+    track.add_anticipation_riser(16.10, 0.32, -20.0)
+    track.add_harmonic_tick(16.10, 329.63, 0.20, -10.0)
+    track.add_harmonic_tick(16.14, 659.25, 0.25, -10.5)
+    track.add_harmonic_tick(17.50, 659.25, 0.15, -20.0)
+    track.add_anticipation_riser(19.00, 0.38, -20.0)
+
+    // 19.0 - 26.5s: Paper (19.0s) & Cloth (22.7s).
+    track.add_harmonic_tick(19.00, 783.99, -0.25, -11.5)
+    track.add_harmonic_tick(20.80, 659.25, -0.10, -21.0)
+    track.add_anticipation_riser(22.70, 0.32, -21.0)
+    track.add_harmonic_tick(22.70, 392.00, 0.22, -10.0)
+    track.add_harmonic_tick(22.74, 587.33, 0.25, -11.5)
+    track.add_harmonic_tick(24.60, 587.33, 0.10, -21.0)
+    track.add_anticipation_riser(26.50, 0.40, -19.0)
+
+    // 26.5 - 30.0s: Summary triad lock-in chime.
+    track.add_harmonic_tick(26.50, 523.25, -0.20, -10.5)
+    track.add_harmonic_tick(26.64, 659.25, 0.0, -10.5)
+    track.add_harmonic_tick(26.78, 783.99, 0.20, -9.5)
+    track.add_harmonic_tick(28.40, 1046.50, 0.0, -15.0)
+
+    let path = "target/lakban_edukasi.wav"
+    bloodshot.write_wav_i16(path, track.master_clean(-20.0, -2.0))?
+
+    bloodshot.Scene<EduRig> {
+        title: "Lakban Edukasi 30s", duration_ns: dur, tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { shutter_samples: bloodshot.SubSamples(4u8), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: EduRig {
+            l40_w: bloodshot.exact_advance("40", 13.0, ui.FACE_MEDIUM)
+            l45_w: bloodshot.exact_advance("45", 13.0, ui.FACE_MEDIUM)
+            l48_w: bloodshot.exact_advance("48", 13.0, ui.FACE_MEDIUM)
+        }
+        auto_glide: true, audio: [bloodshot.AudioClip.single(path)]
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        try { bloodshot.run_cli(lakban_edukasi_scene()?) } catch {
+            e => { std.sys.Stdio.eprintln("Lakban Edukasi: ${e.detail}"); 1u8 }
+        }
+    }
+}

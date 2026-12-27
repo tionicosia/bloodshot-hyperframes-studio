@@ -13,20 +13,20 @@ on:
           - bloodshot-only
           - hyperframes-only
       bloodshot_film:
-        description: "Bloodshot film name (built-in: copper_relay, celadon — or custom in bloodshot/films/)"
+        description: "Bloodshot film name (lakban_micron, copper_relay, celadon, or custom in bloodshot/films/)"
         type: string
         required: false
-        default: copper_relay
+        default: lakban_micron
       headline:
         description: "HyperFrames headline text"
         type: string
         required: false
-        default: "BLOODSHOT x HYPERFRAMES"
+        default: "BEDANYA LAKBAN 42, 45 & 48 MIC?"
       subheadline:
         description: "HyperFrames subheadline text"
         type: string
         required: false
-        default: "Cloud-rendered 3D & motion graphics"
+        default: "Mic (mikron) = ketebalan film & lem lakban. Makin tinggi, makin tebal dan kuat."
       quality:
         description: "HyperFrames render quality"
         type: choice
@@ -132,10 +132,10 @@ jobs:
           const { execFileSync } = require("child_process");
 
           const mode = process.env.MODE;
-          const headline = process.env.HEADLINE || "BLOODSHOT x HYPERFRAMES";
-          const subheadline = process.env.SUBHEADLINE || "Cloud-rendered 3D & motion graphics";
+          const headline = process.env.HEADLINE || "BEDANYA LAKBAN 42, 45 & 48 MIC?";
+          const subheadline = process.env.SUBHEADLINE || "Mic (mikron) = ketebalan film & lem lakban. Makin tinggi, makin tebal dan kuat.";
 
-          let duration = 4.0;
+          let duration = 15.0;
           if (mode === "combined" && fs.existsSync("hyperframes/assets/bloodshot_clip.mp4")) {
             const raw = execFileSync(
               "ffprobe",
@@ -157,7 +157,7 @@ jobs:
           const vars = [
             { id: "headline", type: "string", label: "Headline", default: headline },
             { id: "subheadline", type: "string", label: "Subheadline", default: subheadline },
-            { id: "badge", type: "string", label: "Badge", default: mode === "combined" ? "BLOODSHOT + HYPERFRAMES" : "HYPERFRAMES CLOUD" },
+            { id: "badge", type: "string", label: "Badge", default: "PANDUAN PACKING • 15 DETIK" },
           ];
           const escapedVars = JSON.stringify(vars).replace(/'/g, "&#39;");
           indexHtml = indexHtml.replace(

@@ -1,1 +1,6 @@
-.Test
+bloodshot-engine/
+renders/
+hyperframes/.hyperframes/
+hyperframes/node_modules/
+hyperframes/assets/bloodshot_clip.mp4
+.DS_Store

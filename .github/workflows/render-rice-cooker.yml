@@ -44,7 +44,7 @@ jobs:
             sudo apt-get install -y -qq ffmpeg
           fi
           python3 -m venv .audio_venv
-          .audio_venv/bin/pip install --quiet --upgrade pip edge-tts
+          .audio_venv/bin/pip install --quiet --upgrade pip gTTS
           .audio_venv/bin/python scripts/build_rice_cooker_audio.py \
             bloodmotion/rice_cooker/master_audio.wav
 

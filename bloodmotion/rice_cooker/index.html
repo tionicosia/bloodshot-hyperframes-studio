@@ -256,18 +256,30 @@
       data-width="1920"
       data-height="1080"
     >
-      <!-- Bloodshot luxury dark thermal backdrop (muted; master audio on track 5) -->
-      <video
-        id="bg-video"
-        class="clip"
-        src="bloodshot_clip.mp4"
-        data-start="0"
-        data-duration="30"
-        data-track-index="0"
-        muted
-      ></video>
+      <!-- Native animated luxury dark thermal studio backdrop -->
+      <div
+        id="studio-bg"
+        style="position:absolute;inset:0;z-index:0;background:linear-gradient(135deg,#070a10 0%,#0d1321 55%,#070a10 100%);"
+      >
+        <div
+          id="aura-cool"
+          style="position:absolute;left:120px;top:140px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,0.22) 0%,rgba(56,189,248,0) 68%);"
+        ></div>
+        <div
+          id="aura-copper"
+          style="position:absolute;left:120px;top:150px;width:760px;height:760px;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(234,118,48,0.32) 0%,rgba(234,118,48,0) 68%);"
+        ></div>
+        <div
+          id="aura-crimson"
+          style="position:absolute;left:110px;top:150px;width:780px;height:780px;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(244,63,94,0.34) 0%,rgba(244,63,94,0) 68%);"
+        ></div>
+        <div
+          id="aura-gold"
+          style="position:absolute;left:120px;top:140px;width:760px;height:760px;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(245,184,65,0.28) 0%,rgba(245,184,65,0) 68%);"
+        ></div>
+      </div>
 
-      <!-- Mastered 3-layer soundtrack (Indonesian Neural VO + Bloodshot SFX + Ambient Backing Track) -->
+      <!-- Mastered 3-layer soundtrack (Indonesian Neural VO + Mechanical SFX + Ambient Backing Track) -->
       <audio
         id="master-audio"
         src="master_audio.wav"
@@ -746,6 +758,14 @@
 
       // Rice cooker entrance (0.0 - 0.8s)
       tl.fromTo("#cutaway-stage", { opacity: 0, y: 24, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power3.out" }, 0.05);
+
+      // Ambient thermal studio lighting transitions
+      tl.to("#aura-cool", { opacity: 0.25, duration: 1.0 }, 4.35);
+      tl.to("#aura-copper", { opacity: 1, duration: 1.0 }, 4.35);
+      tl.to("#aura-crimson", { opacity: 1, duration: 1.8 }, 11.5);
+      tl.to("#aura-copper", { opacity: 0.2, duration: 1.4 }, 11.8);
+      tl.to("#aura-crimson", { opacity: 0, duration: 0.8 }, 21.2);
+      tl.to("#aura-gold", { opacity: 1, duration: 0.6 }, 21.2);
 
       // 4.35s: COOK switch pressed down!
       tl.to("#switch-lever", { y: 6, duration: 0.12, ease: "power3.in" }, 4.32);

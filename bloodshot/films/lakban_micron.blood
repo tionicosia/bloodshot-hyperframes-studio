@@ -5,6 +5,7 @@ namespace bloodshot.lakban_micron
 priv const INK: ui.Color = ui.Color.srgb(11u8, 14u8, 22u8, 1.0)
 priv const GRID: ui.Color = ui.Color.srgb(30u8, 38u8, 54u8, 1.0)
 priv const DULL: ui.Color = ui.Color.srgb(66u8, 76u8, 96u8, 1.0)
+priv const MUTED_TEXT: ui.Color = ui.Color.srgb(168u8, 180u8, 202u8, 1.0)
 priv const CORE: ui.Color = ui.Color.srgb(198u8, 166u8, 126u8, 1.0)
 priv const AMBER: ui.Color = ui.Color.srgb(245u8, 158u8, 11u8, 1.0)
 priv const CYAN: ui.Color = ui.Color.srgb(56u8, 189u8, 248u8, 1.0)
@@ -51,7 +52,7 @@ impl bloodshot.Painter for TapeRig {
         let t48 = bloodshot.ms(9500)
         let tsum = bloodshot.ms(13000)
 
-        let intro = bloodshot.ramp(t, bloodshot.ms(100), bloodshot.ms(450))
+        let intro = bloodshot.ramp(t, bloodshot.ms(0), bloodshot.ms(550))
         let in42 = bloodshot.ramp(t, t42, bloodshot.ms(260))
         let out42 = bloodshot.ramp(t, t45, bloodshot.ms(220))
         let a42 = in42 * (1.0 - out42)
@@ -106,29 +107,32 @@ impl bloodshot.Painter for TapeRig {
             let bar_y = 408.0
             let bar_w = 290.0
 
-            // 42 mic bar
-            let w42 = bar_w * (0.58 * intro)
+            // 42 mic bar (starts at 18pt on frame 0 to avoid pop-in).
+            let w42 = 18.0 + (bar_w * 0.58 - 18.0) * intro
             let c42 = bloodshot.mix_color(DULL, AMBER, a42 + asum)
+            let t42_ink = bloodshot.mix_color(MUTED_TEXT, AMBER, a42 + asum)
             let _ = bloodshot.draw_panel_spec(mut v, "bg42", ui.Rect.new(bar_x, bar_y, bar_w, 12.0), bloodshot.PanelSpec { radius: 6.0, fill: GRID })
             let _ = bloodshot.draw_panel_spec(mut v, "bar42", ui.Rect.new(bar_x, bar_y, w42, 12.0), bloodshot.PanelSpec { radius: 6.0, fill: bloodshot.mix_color(c42, PAPER, flash42 * 0.5) })
 
             // 45 mic bar
-            let w45 = bar_w * (0.78 * intro)
+            let w45 = 18.0 + (bar_w * 0.78 - 18.0) * intro
             let c45 = bloodshot.mix_color(DULL, CYAN, a45 + asum)
+            let t45_ink = bloodshot.mix_color(MUTED_TEXT, CYAN, a45 + asum)
             let _ = bloodshot.draw_panel_spec(mut v, "bg45", ui.Rect.new(bar_x, bar_y + 26.0, bar_w, 15.0), bloodshot.PanelSpec { radius: 7.0, fill: GRID })
             let _ = bloodshot.draw_panel_spec(mut v, "bar45", ui.Rect.new(bar_x, bar_y + 26.0, w45, 15.0), bloodshot.PanelSpec { radius: 7.0, fill: bloodshot.mix_color(c45, PAPER, flash45 * 0.5) })
 
             // 48 mic bar
-            let w48 = bar_w * (1.0 * intro)
+            let w48 = 18.0 + (bar_w - 18.0) * intro
             let c48 = bloodshot.mix_color(DULL, CORAL, a48 + asum)
+            let t48_ink = bloodshot.mix_color(MUTED_TEXT, CORAL, a48 + asum)
             let _ = bloodshot.draw_panel_spec(mut v, "bg48", ui.Rect.new(bar_x, bar_y + 55.0, bar_w, 19.0), bloodshot.PanelSpec { radius: 9.0, fill: GRID })
             let _ = bloodshot.draw_panel_spec(mut v, "bar48", ui.Rect.new(bar_x, bar_y + 55.0, w48, 19.0), bloodshot.PanelSpec { radius: 9.0, fill: bloodshot.mix_color(c48, PAPER, flash48 * 0.5) })
 
-            // Labels beside micron bars.
+            // Labels beside micron bars (all >= 4.5 WCAG contrast on INK).
             let lbl = bloodshot.TextSpec { size_pt: 13.0, face: ui.FACE_MEDIUM, ink: PAPER }
-            bloodshot.draw_text_spec(mut v, mut stage, "l42", "42", bloodshot.TextSpec { x: bar_x - r.label_42_w - 10.0, y: bar_y - 2.0, ink: c42, ..lbl })
-            bloodshot.draw_text_spec(mut v, mut stage, "l45", "45", bloodshot.TextSpec { x: bar_x - r.label_45_w - 10.0, y: bar_y + 25.0, ink: c45, ..lbl })
-            bloodshot.draw_text_spec(mut v, mut stage, "l48", "48", bloodshot.TextSpec { x: bar_x - r.label_48_w - 10.0, y: bar_y + 56.0, ink: c48, ..lbl })
+            bloodshot.draw_text_spec(mut v, mut stage, "l42", "42", bloodshot.TextSpec { x: bar_x - r.label_42_w - 10.0, y: bar_y - 2.0, ink: t42_ink, ..lbl })
+            bloodshot.draw_text_spec(mut v, mut stage, "l45", "45", bloodshot.TextSpec { x: bar_x - r.label_45_w - 10.0, y: bar_y + 25.0, ink: t45_ink, ..lbl })
+            bloodshot.draw_text_spec(mut v, mut stage, "l48", "48", bloodshot.TextSpec { x: bar_x - r.label_48_w - 10.0, y: bar_y + 56.0, ink: t48_ink, ..lbl })
         }
     }
 }

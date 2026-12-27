@@ -26,74 +26,28 @@ permissions:
 
 jobs:
   render:
-    name: Render Rice Cooker 30s (VO + SFX + Music)
-    runs-on: macos-15
-    timeout-minutes: 30
+    name: Render Rice Cooker 30s (Fast Linux x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout studio repository
         uses: actions/checkout@v4
 
-      - name: Prepare output directory
-        run: mkdir -p renders
-
-      # ------------------------------------------------------------------
-      # 1. Bloodshot stage (thermal studio backdrop + mechanical SFX)
-      # ------------------------------------------------------------------
-      - name: Clone Bloodshot engine
-        run: |
-          set -euo pipefail
-          git clone --depth 1 https://github.com/anomalyco/bloodshot.git bloodshot-engine
-
-      - name: Cache Bloodshot toolchain
-        uses: actions/cache@v4
-        with:
-          path: bloodshot-engine/.toolchain
-          key: bloodshot-tc-${{ runner.os }}-${{ hashFiles('bloodshot-engine/scripts/BLOOD_SHA') }}
-
-      - name: Setup Bloodshot toolchain
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          cd bloodshot-engine
-          ./scripts/bloodshot setup --no-oidn
-
-      - name: Stage and render Bloodshot rice_cooker film
-        run: |
-          set -euo pipefail
-          cp bloodshot/films/rice_cooker.blood bloodshot-engine/src/examples/flagship/
-          OUT="$GITHUB_WORKSPACE/renders/bloodshot_rice_cooker.mp4"
-          cd bloodshot-engine
-          ./scripts/bloodshot verify rice_cooker
-          ./scripts/bloodshot render rice_cooker "$OUT"
-          cp "$OUT" "$GITHUB_WORKSPACE/bloodmotion/rice_cooker/bloodshot_clip.mp4"
-          cp "target/rice_cooker.wav" "$GITHUB_WORKSPACE/bloodmotion/rice_cooker/bloodshot_sfx.wav"
-
-      # ------------------------------------------------------------------
-      # 2. Audio stage (Indonesian Neural VO + Backing Track + Foley + SFX)
-      # ------------------------------------------------------------------
-      - name: Ensure FFmpeg is installed
-        run: |
-          set -euo pipefail
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            brew install ffmpeg
-          fi
-          ffmpeg -version | head -n 1
-
-      - name: Build 3-layer master soundtrack (VO + SFX + Music)
+      - name: Install FFmpeg & build 3-layer master audio (VO + SFX + Music)
         env:
           VO_VOICE: ${{ inputs.voice }}
         run: |
           set -euo pipefail
+          mkdir -p renders
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
           python3 -m venv .audio_venv
           .audio_venv/bin/pip install --quiet --upgrade pip edge-tts
           .audio_venv/bin/python scripts/build_rice_cooker_audio.py \
-            bloodmotion/rice_cooker/bloodshot_sfx.wav \
             bloodmotion/rice_cooker/master_audio.wav
 
-      # ------------------------------------------------------------------
-      # 3. Bloodmotion stage (detailed cutaway SVG/GSAP compositing)
-      # ------------------------------------------------------------------
       - name: Stage local GSAP & install bloodmotion CLI
         run: |
           set -euo pipefail
@@ -102,7 +56,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/bloodmotion" --version
 
-      - name: Check and render final video with bloodmotion
+      - name: Check and render 30s video with bloodmotion
         env:
           QUALITY: ${{ inputs.quality }}
         run: |
@@ -113,26 +67,24 @@ jobs:
             --quality "$QUALITY" \
             --fps 30
 
-      # ------------------------------------------------------------------
-      # 4. Verify outputs & upload MP4 artifact
-      # ------------------------------------------------------------------
-      - name: Inspect rendered videos
+      - name: Inspect rendered video & publish summary
         run: |
           set -euo pipefail
-          echo "## Rice Cooker Physics (30s • VO + SFX + Backing Track)" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "| File | Size | Resolution | Duration |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
-          for f in renders/*.mp4; do
-            size="$(du -h "$f" | cut -f1)"
-            res="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$f" || echo "n/a")"
-            dur="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$f" | awk '{printf "%.2fs", $1}' || echo "n/a")"
-            echo "| \`$(basename "$f")\` | $size | $res | $dur |" >> "$GITHUB_STEP_SUMMARY"
-          done
+          f="renders/rice_cooker_final.mp4"
+          size="$(du -h "$f" | cut -f1)"
+          res="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$f" || echo "n/a")"
+          dur="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$f" | awk '{printf "%.2fs", $1}' || echo "n/a")"
+          {
+            echo "## Rice Cooker Physics (30s • VO + SFX + Backing Track)"
+            echo ""
+            echo "| File | Size | Resolution | Duration |"
+            echo "| --- | --- | --- | --- |"
+            echo "| \`rice_cooker_final.mp4\` | $size | $res | $dur |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload rendered MP4 artifacts
+      - name: Upload rendered MP4 artifact
         uses: actions/upload-artifact@v4
         with:
           name: rice-cooker-30s-final
-          path: renders/*.mp4
+          path: renders/rice_cooker_final.mp4
           retention-days: 14

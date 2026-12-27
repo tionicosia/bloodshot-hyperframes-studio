@@ -1,0 +1,96 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[{"id":"headline","type":"string","label":"Headline","default":"BLOODSHOT x HYPERFRAMES"},{"id":"subheadline","type":"string","label":"Subheadline","default":"Cloud-rendered 3D & motion graphics"},{"id":"badge","type":"string","label":"Badge","default":"RENDERED VIA GITHUB ACTIONS"}]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Bloodshot x HyperFrames Studio</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #0b0d12;
+        font-family: "Inter", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+      #bg-fallback {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(circle at 24% 28%, rgba(56, 189, 248, 0.22), transparent 52%),
+          radial-gradient(circle at 78% 72%, rgba(244, 63, 94, 0.2), transparent 50%),
+          linear-gradient(135deg, #090b10 0%, #111827 55%, #090b10 100%);
+      }
+      #bg-video {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        object-fit: cover;
+        z-index: 1;
+      }
+      #overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="3"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <div id="bg-fallback" data-layout-ignore="true"></div>
+
+      <video
+        id="bg-video"
+        class="clip"
+        src="assets/bloodshot_clip.mp4"
+        data-start="0"
+        data-duration="3"
+        data-track-index="0"
+        playsinline
+        data-has-audio="true"
+      ></video>
+
+      <div
+        id="overlay"
+        data-composition-id="overlay"
+        data-composition-src="compositions/overlay.html"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

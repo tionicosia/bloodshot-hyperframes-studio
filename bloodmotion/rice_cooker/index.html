@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fisika di Balik Rice Cooker — Bagaimana Nasi Bisa Matang Sempurna</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #070a10;
+        font-family: "Inter", sans-serif;
+        color: #f8fafc;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+      #bg-video {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        object-fit: cover;
+        z-index: 0;
+      }
+      #vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: radial-gradient(circle at 50% 48%, rgba(7, 10, 16, 0.08) 0%, rgba(7, 10, 16, 0.68) 100%);
+      }
+
+      /* Top editorial header */
+      #header {
+        position: absolute;
+        left: 92px;
+        right: 92px;
+        top: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 6;
+      }
+      .brand-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.82);
+        border: 1px solid rgba(248, 250, 252, 0.14);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: #cbd5e1;
+      }
+      .brand-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ea7630;
+      }
+      .phase-bar {
+        display: flex;
+        gap: 10px;
+      }
+      .ph-step {
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        background: rgba(15, 23, 42, 0.72);
+        color: #64748b;
+        border: 1px solid rgba(148, 163, 184, 0.16);
+      }
+
+      /* Left stage: Precision SVG Cutaway Rice Cooker */
+      #cutaway-stage {
+        position: absolute;
+        left: 72px;
+        top: 118px;
+        width: 860px;
+        height: 860px;
+        z-index: 4;
+      }
+
+      /* Right column: Telemetry + Editorial Story */
+      #right-col {
+        position: absolute;
+        left: 964px;
+        top: 126px;
+        width: 864px;
+        height: 856px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        z-index: 5;
+      }
+
+      /* Telemetry card */
+      #telemetry-card {
+        padding: 26px 30px;
+        border-radius: 24px;
+        background: rgba(13, 19, 31, 0.86);
+        border: 1px solid rgba(248, 250, 252, 0.12);
+      }
+      .tel-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+      .tel-label {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: #94a3b8;
+      }
+      .tel-readout-row {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      #temp-readout {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 54px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: #38bdf8;
+      }
+      #mode-badge {
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        background: rgba(56, 189, 248, 0.16);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+      }
+      #graph-wrap {
+        width: 100%;
+        height: 176px;
+      }
+
+      /* Editorial story card container */
+      #story-box {
+        position: relative;
+        flex: 1;
+        border-radius: 24px;
+        background: rgba(13, 19, 31, 0.84);
+        border: 1px solid rgba(248, 250, 252, 0.12);
+        overflow: hidden;
+      }
+      .clip.story-slide {
+        position: absolute;
+        inset: 0;
+        padding: 36px 38px;
+      }
+      .s-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        margin-bottom: 16px;
+      }
+      .s-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      .s-title {
+        font-size: 46px;
+        font-weight: 900;
+        line-height: 1.08;
+        letter-spacing: -0.025em;
+        color: #ffffff;
+        margin-bottom: 18px;
+      }
+      .s-body {
+        font-size: 25px;
+        line-height: 1.48;
+        color: #cbd5e1;
+        margin-bottom: 24px;
+      }
+      .fact-row {
+        display: flex;
+        gap: 14px;
+      }
+      .fact-chip {
+        flex: 1;
+        padding: 16px 18px;
+        border-radius: 16px;
+        background: rgba(30, 41, 59, 0.68);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+      }
+      .fact-k {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: #94a3b8;
+        margin-bottom: 6px;
+      }
+      .fact-v {
+        font-size: 21px;
+        font-weight: 700;
+        color: #f8fafc;
+        line-height: 1.25;
+      }
+
+      /* Bottom progress bar */
+      #progress-track {
+        position: absolute;
+        left: 92px;
+        right: 92px;
+        bottom: 42px;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.18);
+        overflow: hidden;
+        z-index: 7;
+      }
+      #progress-fill {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, #38bdf8 0%, #ea7630 40%, #f43f5e 68%, #f5b841 100%);
+        transform-origin: left center;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- Bloodshot luxury dark thermal backdrop (muted; master audio on track 5) -->
+      <video
+        id="bg-video"
+        class="clip"
+        src="bloodshot_clip.mp4"
+        data-start="0"
+        data-duration="30"
+        data-track-index="0"
+        muted
+      ></video>
+
+      <!-- Mastered 3-layer soundtrack (Indonesian Neural VO + Bloodshot SFX + Ambient Backing Track) -->
+      <audio
+        id="master-audio"
+        src="master_audio.wav"
+        data-start="0"
+        data-duration="30"
+        data-track-index="5"
+        data-volume="1.0"
+      ></audio>
+
+      <div id="vignette"></div>
+
+      <!-- Top Header -->
+      <div id="header">
+        <div class="brand-pill">
+          <span class="brand-dot"></span>
+          <span>FISIKA SEHARI-HARI • RICE COOKER</span>
+        </div>
+        <div class="phase-bar">
+          <span id="ph-1" class="ph-step">01 • 100°C</span>
+          <span id="ph-2" class="ph-step">02 • SPIKE</span>
+          <span id="ph-3" class="ph-step">03 • CURIE</span>
+          <span id="ph-4" class="ph-step">04 • WARM</span>
+        </div>
+      </div>
+
+      <!-- LEFT: ULTRA-DETAILED PRECISION CUTAWAY RICE COOKER -->
+      <div id="cutaway-stage">
+        <svg viewBox="0 0 860 860" width="860" height="860" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bodyMetal" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#273247" />
+              <stop offset="45%" stop-color="#141b29" />
+              <stop offset="100%" stop-color="#0b0f18" />
+            </linearGradient>
+            <linearGradient id="potMetal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#94a3b8" />
+              <stop offset="25%" stop-color="#e2e8f0" />
+              <stop offset="75%" stop-color="#cbd5e1" />
+              <stop offset="100%" stop-color="#64748b" />
+            </linearGradient>
+            <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.58" />
+              <stop offset="100%" stop-color="#0284c7" stop-opacity="0.82" />
+            </linearGradient>
+            <linearGradient id="riceGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fefce8" />
+              <stop offset="100%" stop-color="#e7dcc4" />
+            </linearGradient>
+            <linearGradient id="copperGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#b45309" />
+              <stop offset="50%" stop-color="#fb923c" />
+              <stop offset="100%" stop-color="#b45309" />
+            </linearGradient>
+            <linearGradient id="hotCrimson" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#e11d48" />
+              <stop offset="50%" stop-color="#fb7185" />
+              <stop offset="100%" stop-color="#f97316" />
+            </linearGradient>
+            <clipPath id="potInteriorClip">
+              <path d="M210,272 L650,272 L636,534 Q634,580 584,580 L276,580 Q226,580 224,534 Z" />
+            </clipPath>
+          </defs>
+
+          <!-- Soft floor shadow -->
+          <ellipse cx="430" cy="788" rx="280" ry="22" fill="#020617" opacity="0.72" />
+
+          <!-- Steam wisps (visible when lid opens at 25.5s) -->
+          <g id="steam-group" opacity="0">
+            <path id="st-1" d="M310,255 Q292,205 316,155 Q338,110 314,62" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" opacity="0.55" />
+            <path id="st-2" d="M385,250 Q406,195 382,142 Q360,96 388,46" fill="none" stroke="#f8fafc" stroke-width="6" stroke-linecap="round" opacity="0.68" />
+            <path id="st-3" d="M455,250 Q434,196 458,144 Q480,98 456,50" fill="none" stroke="#e2e8f0" stroke-width="5.5" stroke-linecap="round" opacity="0.62" />
+            <path id="st-4" d="M530,256 Q550,208 528,160 Q508,116 534,70" fill="none" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" opacity="0.5" />
+          </g>
+
+          <!-- Hinged Lid (rotates open from left hinge 152,256 at 25.5s) -->
+          <g id="lid-group">
+            <path d="M148,258 Q152,170 250,158 L610,158 Q708,170 712,258 Z" fill="url(#bodyMetal)" stroke="#475569" stroke-width="3" />
+            <rect x="366" y="138" width="128" height="22" rx="11" fill="#334155" stroke="#64748b" stroke-width="2" />
+            <!-- Steam vent cap -->
+            <rect x="540" y="168" width="54" height="14" rx="7" fill="#0f172a" stroke="#475569" stroke-width="1.5" />
+            <line x1="172" y1="242" x2="688" y2="242" stroke="#64748b" stroke-width="2" opacity="0.55" />
+          </g>
+
+          <!-- Outer Rice Cooker Body (Cutaway) -->
+          <path d="M140,262 L720,262 L704,706 Q700,758 644,758 L216,758 Q160,758 156,706 Z" fill="url(#bodyMetal)" stroke="#475569" stroke-width="3" />
+          <!-- Cutaway inner cavity -->
+          <path d="M180,266 L680,266 L666,684 Q664,718 628,718 L232,718 Q196,718 194,684 Z" fill="#090d16" stroke="#1e293b" stroke-width="2" />
+
+          <!-- Inner Aluminum Pot -->
+          <path d="M202,268 L658,268 L644,538 Q641,588 588,588 L272,588 Q219,588 216,538 Z" fill="#111827" stroke="url(#potMetal)" stroke-width="8" />
+          <!-- Pot rim -->
+          <rect x="190" y="262" width="480" height="14" rx="7" fill="url(#potMetal)" />
+
+          <!-- Clipped Pot Contents: Water + Bubbles + Swelling Rice -->
+          <g clip-path="url(#potInteriorClip)">
+            <!-- Water body (drains smoothly from 11.5s to 16.0s) -->
+            <g id="water-group">
+              <rect id="water-rect" x="206" y="346" width="448" height="240" fill="url(#waterGrad)" />
+              <line id="water-surface" x1="206" y1="348" x2="654" y2="348" stroke="#bae6fd" stroke-width="4" opacity="0.85" />
+            </g>
+
+            <!-- Rising boiling bubbles (active 4.8s - 12.2s) -->
+            <g id="bubbles-group" opacity="0">
+              <circle id="b1" cx="270" cy="520" r="6" fill="none" stroke="#bae6fd" stroke-width="2.5" />
+              <circle id="b2" cx="325" cy="535" r="8" fill="none" stroke="#e0f2fe" stroke-width="2.5" />
+              <circle id="b3" cx="380" cy="512" r="5" fill="none" stroke="#bae6fd" stroke-width="2" />
+              <circle id="b4" cx="430" cy="542" r="9" fill="none" stroke="#e0f2fe" stroke-width="2.5" />
+              <circle id="b5" cx="485" cy="518" r="6" fill="none" stroke="#bae6fd" stroke-width="2.5" />
+              <circle id="b6" cx="540" cy="536" r="7" fill="none" stroke="#e0f2fe" stroke-width="2.5" />
+              <circle id="b7" cx="590" cy="524" r="5" fill="none" stroke="#bae6fd" stroke-width="2" />
+              <circle id="b8" cx="352" cy="480" r="6" fill="none" stroke="#bae6fd" stroke-width="2" />
+              <circle id="b9" cx="462" cy="488" r="7" fill="none" stroke="#e0f2fe" stroke-width="2" />
+              <circle id="b10" cx="515" cy="476" r="5" fill="none" stroke="#bae6fd" stroke-width="2" />
+            </g>
+
+            <!-- Rice bed (expands upward as it absorbs water!) -->
+            <g id="rice-bed">
+              <path d="M210,456 Q320,444 430,454 Q540,462 650,450 L650,586 L210,586 Z" fill="url(#riceGrad)" />
+              <!-- Individual detailed rice grain texture -->
+              <g fill="#ffffff" opacity="0.88">
+                <ellipse cx="265" cy="484" rx="14" ry="6" transform="rotate(-14 265 484)" />
+                <ellipse cx="308" cy="472" rx="15" ry="6.5" transform="rotate(12 308 472)" />
+                <ellipse cx="355" cy="486" rx="14" ry="6" transform="rotate(-8 355 486)" />
+                <ellipse cx="404" cy="474" rx="15" ry="6.5" transform="rotate(18 404 474)" />
+                <ellipse cx="452" cy="484" rx="14" ry="6" transform="rotate(-16 452 484)" />
+                <ellipse cx="502" cy="474" rx="15" ry="6.5" transform="rotate(9 502 474)" />
+                <ellipse cx="552" cy="486" rx="14" ry="6" transform="rotate(-12 552 486)" />
+                <ellipse cx="598" cy="476" rx="14" ry="6" transform="rotate(15 598 476)" />
+
+                <ellipse cx="250" cy="524" rx="15" ry="6.5" transform="rotate(10 250 524)" />
+                <ellipse cx="298" cy="516" rx="14" ry="6" transform="rotate(-20 298 516)" />
+                <ellipse cx="348" cy="528" rx="15" ry="6.5" transform="rotate(8 348 528)" />
+                <ellipse cx="398" cy="518" rx="14" ry="6" transform="rotate(-10 398 518)" />
+                <ellipse cx="446" cy="530" rx="15" ry="6.5" transform="rotate(16 446 530)" />
+                <ellipse cx="496" cy="518" rx="14" ry="6" transform="rotate(-14 496 518)" />
+                <ellipse cx="546" cy="528" rx="15" ry="6.5" transform="rotate(12 546 528)" />
+                <ellipse cx="594" cy="518" rx="14" ry="6" transform="rotate(-8 594 518)" />
+
+                <ellipse cx="278" cy="558" rx="14" ry="6" transform="rotate(-6 278 558)" />
+                <ellipse cx="334" cy="560" rx="15" ry="6.5" transform="rotate(14 334 560)" />
+                <ellipse cx="390" cy="556" rx="14" ry="6" transform="rotate(-12 390 556)" />
+                <ellipse cx="448" cy="560" rx="15" ry="6.5" transform="rotate(6 448 560)" />
+                <ellipse cx="508" cy="556" rx="14" ry="6" transform="rotate(-18 508 556)" />
+                <ellipse cx="566" cy="560" rx="15" ry="6.5" transform="rotate(10 566 560)" />
+              </g>
+            </g>
+          </g>
+
+          <!-- Heating Element Plate directly beneath pot -->
+          <rect id="heater-base" x="242" y="592" width="376" height="22" rx="10" fill="#334155" stroke="#64748b" stroke-width="2" />
+          <rect id="heater-copper" x="252" y="596" width="356" height="14" rx="7" fill="url(#copperGrad)" opacity="0.18" />
+          <rect id="heater-crimson" x="252" y="596" width="356" height="14" rx="7" fill="url(#hotCrimson)" opacity="0" />
+
+          <!-- Rising heat shimmer waves above heating plate -->
+          <g id="heat-waves" opacity="0">
+            <path d="M292,586 Q284,568 292,550" fill="none" stroke="#fb923c" stroke-width="3.5" stroke-linecap="round" />
+            <path d="M352,586 Q344,568 352,550" fill="none" stroke="#fb923c" stroke-width="3.5" stroke-linecap="round" />
+            <path d="M508,586 Q500,568 508,550" fill="none" stroke="#fb923c" stroke-width="3.5" stroke-linecap="round" />
+            <path d="M568,586 Q560,568 568,550" fill="none" stroke="#fb923c" stroke-width="3.5" stroke-linecap="round" />
+          </g>
+
+          <!-- CURIE-POINT MAGNET + SPRING THERMOSTAT ASSEMBLY -->
+          <g id="thermostat-assembly">
+            <!-- Spotlight halo during Phase 3 (18.5s - 25.5s) -->
+            <circle id="curie-halo" cx="430" cy="656" r="68" fill="rgba(244, 63, 94, 0.14)" stroke="#fb7185" stroke-width="2" stroke-dasharray="6 6" opacity="0" />
+
+            <!-- Sensor housing cup -->
+            <rect x="386" y="588" width="88" height="26" rx="6" fill="#475569" stroke="#94a3b8" stroke-width="2" />
+
+            <!-- Animated Helical Coil Spring -->
+            <path
+              id="spring-coil"
+              d="M402,616 L458,622 L402,629 L458,636 L402,643 L458,650 L402,657"
+              fill="none"
+              stroke="#cbd5e1"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+
+            <!-- Upper Thermal-Ferrite Magnet (Curie-point alloy) -->
+            <rect id="curie-magnet" x="394" y="654" width="72" height="18" rx="4" fill="#38bdf8" stroke="#bae6fd" stroke-width="2" />
+
+            <!-- Magnetic Field Arcs (fade out as Curie limit is reached!) -->
+            <g id="mag-arcs" opacity="0.85">
+              <path d="M394,663 C372,663 372,684 394,684" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="4 3" />
+              <path d="M466,663 C488,663 488,684 466,684" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="4 3" />
+              <path d="M394,658 C358,658 358,690 394,690" fill="none" stroke="#7dd3fc" stroke-width="1.8" opacity="0.65" />
+              <path d="M466,658 C502,658 502,690 466,690" fill="none" stroke="#7dd3fc" stroke-width="1.8" opacity="0.65" />
+            </g>
+
+            <!-- Lower Permanent Magnet + Mechanical Rocker Lever (snaps at 21.2s!) -->
+            <g id="switch-lever">
+              <rect x="394" y="675" width="72" height="18" rx="4" fill="#f43f5e" stroke="#fda4af" stroke-width="2" />
+              <line x1="466" y1="684" x2="626" y2="684" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" />
+              <circle cx="546" cy="684" r="8" fill="#64748b" stroke="#f8fafc" stroke-width="2" />
+              <!-- External front switch tab -->
+              <rect x="614" y="672" width="38" height="24" rx="6" fill="#ea7630" stroke="#fed7aa" stroke-width="2" />
+            </g>
+          </g>
+
+          <!-- Front LED Status Indicators on Lower Bezel -->
+          <g id="front-leds">
+            <rect x="260" y="726" width="146" height="24" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
+            <circle id="led-cook" cx="282" cy="738" r="6" fill="#475569" />
+            <text x="298" y="743" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">COOK</text>
+
+            <rect x="454" y="726" width="146" height="24" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
+            <circle id="led-warm" cx="476" cy="738" r="6" fill="#475569" />
+            <text x="492" y="743" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">WARM</text>
+          </g>
+
+          <!-- Clean technical callout labels -->
+          <g font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#94a3b8">
+            <text x="48" y="384">AIR + BERAS</text>
+            <line x1="154" y1="379" x2="214" y2="379" stroke="#475569" stroke-width="1.5" />
+
+            <text x="48" y="608">PEMANAS</text>
+            <line x1="126" y1="603" x2="240" y2="603" stroke="#475569" stroke-width="1.5" />
+
+            <text x="48" y="678">MAGNET CURIE</text>
+            <line x1="168" y1="673" x2="380" y2="673" stroke="#475569" stroke-width="1.5" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- RIGHT COLUMN: LIVE TELEMETRY + EDITORIAL STORY -->
+      <div id="right-col">
+        <!-- Live Thermal Curve Card -->
+        <div id="telemetry-card">
+          <div class="tel-top">
+            <div class="tel-label">GRAFIK SUHU DASAR PANCI (REAL-TIME)</div>
+            <div class="tel-readout-row">
+              <div id="temp-readout">25°C</div>
+              <div id="mode-badge">STANDBY</div>
+            </div>
+          </div>
+          <div id="graph-wrap">
+            <svg viewBox="0 0 800 176" width="800" height="176" xmlns="http://www.w3.org/2000/svg">
+              <!-- Grid & 100C reference line -->
+              <line x1="48" y1="22" x2="780" y2="22" stroke="#1e293b" stroke-width="1.5" />
+              <line x1="48" y1="74" x2="780" y2="74" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.65" />
+              <line x1="48" y1="146" x2="780" y2="146" stroke="#334155" stroke-width="1.5" />
+
+              <text x="0" y="27" fill="#fb7185" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">130°C</text>
+              <text x="0" y="79" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">100°C</text>
+              <text x="6" y="151" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">25°C</text>
+
+              <text x="646" y="66" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">TITIK DIDIH AIR</text>
+
+              <!-- Background ghost path -->
+              <path
+                d="M48,146 L158,146 C188,146 212,74 265,74 L388,74 C432,74 468,36 535,24 C562,20 578,24 592,72 C618,108 668,112 780,112"
+                fill="none"
+                stroke="#1e293b"
+                stroke-width="4"
+                stroke-linecap="round"
+              />
+
+              <!-- Live drawing thermal curve -->
+              <path
+                id="temp-curve"
+                pathLength="100"
+                d="M48,146 L158,146 C188,146 212,74 265,74 L388,74 C432,74 468,36 535,24 C562,20 578,24 592,72 C618,108 668,112 780,112"
+                fill="none"
+                stroke="#f97316"
+                stroke-width="5"
+                stroke-linecap="round"
+                stroke-dasharray="100 120"
+                stroke-dashoffset="100"
+              />
+
+              <!-- Phase labels along X axis -->
+              <g font-family="JetBrains Mono, monospace" font-size="12" fill="#64748b">
+                <text x="48" y="168">0s</text>
+                <text x="150" y="168">COOK</text>
+                <text x="305" y="168">100°C LOCK</text>
+                <text x="478" y="168">SPIKE</text>
+                <text x="580" y="168">CETEK!</text>
+                <text x="720" y="168">WARM</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Synchronized Editorial Story Slides -->
+        <div id="story-box">
+          <!-- SLIDE 0 (0.0 - 4.5s): HOOK -->
+          <div id="sl-0" class="clip story-slide" data-start="0" data-duration="4.5" data-track-index="2">
+            <div id="sl-0-in">
+              <div class="s-kicker" style="color:#38bdf8">
+                <span class="s-dot" style="background:#38bdf8"></span>
+                <span>MISTERI DAPUR • 30 DETIK</span>
+              </div>
+              <h1 class="s-title">Bagaimana Rice Cooker Tahu Nasi Sudah Matang?</h1>
+              <p class="s-body">
+                Tanpa kamera dan tanpa sensor kelembapan — rahasianya tersembunyi tepat di bawah panci aluminiumnya.
+              </p>
+              <div class="fact-row">
+                <div class="fact-chip">
+                  <div class="fact-k">KUNCI UTAMA</div>
+                  <div class="fact-v">Titik Didih Air 100°C</div>
+                </div>
+                <div class="fact-chip">
+                  <div class="fact-k">SENSOR MEKANIS</div>
+                  <div class="fact-v">Magnet Curie &amp; Pegas</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 1 (4.5 - 11.5s): PHASE 1 - 100C LOCK -->
+          <div id="sl-1" class="clip story-slide" data-start="4.5" data-duration="7.0" data-track-index="2">
+            <div id="sl-1-in">
+              <div class="s-kicker" style="color:#fb923c">
+                <span class="s-dot" style="background:#fb923c"></span>
+                <span>FASE 01 • PEMANASAN &amp; PENYERAPAN</span>
+              </div>
+              <h2 class="s-title">Suhu Terkunci di 100°C</h2>
+              <p class="s-body">
+                Pelat pemanas mendidihkan air hingga 100°C. Selama masih ada air cair, energi panas habis untuk penguapan sehingga suhu panci <strong>tidak bisa naik</strong>.
+              </p>
+              <div class="fact-row">
+                <div class="fact-chip">
+                  <div class="fact-k">PROSES BERAS</div>
+                  <div class="fact-v">Gelatinisasi Pati (Menyerap Air)</div>
+                </div>
+                <div class="fact-chip">
+                  <div class="fact-k">SUHU PANCI</div>
+                  <div class="fact-v" style="color:#38bdf8">Stabil Tepat di 100°C</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 2 (11.5 - 18.5s): PHASE 2 - WATER GONE -> SPIKE -->
+          <div id="sl-2" class="clip story-slide" data-start="11.5" data-duration="7.0" data-track-index="2">
+            <div id="sl-2-in">
+              <div class="s-kicker" style="color:#fb7185">
+                <span class="s-dot" style="background:#fb7185"></span>
+                <span>FASE 02 • AIR HABIS TERSERAP</span>
+              </div>
+              <h2 class="s-title">Suhu Dasar Panci Melonjak!</h2>
+              <p class="s-body">
+                Begitu seluruh air terserap ke butiran nasi dan menguap, tak ada lagi air yang menahan panas. Suhu dasar panci langsung melesat menembus <strong>100°C → 130°C</strong>.
+              </p>
+              <div class="fact-row">
+                <div class="fact-chip">
+                  <div class="fact-k">SINYAL MATANG</div>
+                  <div class="fact-v" style="color:#fb7185">Lonjakan Suhu &gt; 100°C</div>
+                </div>
+                <div class="fact-chip">
+                  <div class="fact-k">KONDISI NASI</div>
+                  <div class="fact-v">Air Habis • Nasi Pulen</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 3 (18.5 - 25.5s): PHASE 3 - CURIE POINT MAGNET -->
+          <div id="sl-3" class="clip story-slide" data-start="18.5" data-duration="7.0" data-track-index="2">
+            <div id="sl-3-in">
+              <div class="s-kicker" style="color:#fbbf24">
+                <span class="s-dot" style="background:#fbbf24"></span>
+                <span>FASE 03 • TITIK CURIE (CURIE POINT)</span>
+              </div>
+              <h2 class="s-title">Magnet Melepas → *CETEK!*</h2>
+              <p class="s-body">
+                Magnet ferit khusus di bawah panci kehilangan sifat magnetnya saat melewati suhu batas. Pegas langsung mendorong tuas sakelar naik ke mode <strong>WARM</strong>.
+              </p>
+              <div class="fact-row">
+                <div class="fact-chip">
+                  <div class="fact-k">EFEK FISIKA</div>
+                  <div class="fact-v" style="color:#fbbf24">Demagnetisasi Termal</div>
+                </div>
+                <div class="fact-chip">
+                  <div class="fact-k">AKSI MEKANIS</div>
+                  <div class="fact-v">Pegas Memutus Pemanas Utama</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLIDE 4 (25.5 - 30.0s): OUTRO -->
+          <div id="sl-4" class="clip story-slide" data-start="25.5" data-duration="4.5" data-track-index="2">
+            <div id="sl-4-in">
+              <div class="s-kicker" style="color:#f5b841">
+                <span class="s-dot" style="background:#f5b841"></span>
+                <span>KESIMPULAN</span>
+              </div>
+              <h2 class="s-title">Fisika Sederhana, Hasil Sempurna</h2>
+              <p class="s-body">
+                Tanpa timer dan tanpa chip rumit — perpaduan titik didih air, magnet Curie, dan pegas membuat nasimu selalu matang pas tanpa gosong.
+              </p>
+              <div class="fact-row">
+                <div class="fact-chip">
+                  <div class="fact-k">SIKLUS OTOMATIS</div>
+                  <div class="fact-v" style="color:#f5b841">100°C Lock → Spike → WARM</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Progress Bar -->
+      <div id="progress-track">
+        <div id="progress-fill"></div>
+      </div>
+    </div>
+
+    <script src="gsap.min.js"></script>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Progress bar (0 -> 30s)
+      tl.fromTo("#progress-fill", { scaleX: 0 }, { scaleX: 1, duration: 30, ease: "none" }, 0);
+
+      // Deterministic live temperature & mode readout driven solely by timeline state
+      const telemetry = { temp: 25 };
+      const tempEl = document.getElementById("temp-readout");
+      const modeEl = document.getElementById("mode-badge");
+      function syncTemp() {
+        const val = Math.round(telemetry.temp);
+        tempEl.textContent = val + "°C";
+        if (val < 40) {
+          tempEl.style.color = "#38bdf8";
+          modeEl.textContent = "STANDBY";
+          modeEl.style.color = "#7dd3fc";
+          modeEl.style.background = "rgba(56, 189, 248, 0.16)";
+          modeEl.style.borderColor = "rgba(56, 189, 248, 0.35)";
+        } else if (val <= 101 && tl.time() < 21.2) {
+          tempEl.style.color = "#fb923c";
+          modeEl.textContent = val >= 99 ? "COOK • 100°C LOCK" : "COOK • HEATING";
+          modeEl.style.color = "#fdba74";
+          modeEl.style.background = "rgba(234, 118, 48, 0.2)";
+          modeEl.style.borderColor = "rgba(251, 146, 60, 0.45)";
+        } else if (tl.time() < 21.2) {
+          tempEl.style.color = "#fb7185";
+          modeEl.textContent = "SPIKE > 100°C";
+          modeEl.style.color = "#fda4af";
+          modeEl.style.background = "rgba(244, 63, 94, 0.22)";
+          modeEl.style.borderColor = "rgba(251, 113, 133, 0.5)";
+        } else {
+          tempEl.style.color = "#f5b841";
+          modeEl.textContent = "WARM • MATANG";
+          modeEl.style.color = "#fde047";
+          modeEl.style.background = "rgba(245, 184, 65, 0.2)";
+          modeEl.style.borderColor = "rgba(250, 204, 21, 0.45)";
+        }
+      }
+
+      // Temperature numeric curve synced to SVG curve
+      tl.to(telemetry, { temp: 100, duration: 2.2, ease: "power2.out", onUpdate: syncTemp }, 4.4);
+      tl.to(telemetry, { temp: 100, duration: 4.9, ease: "none", onUpdate: syncTemp }, 6.6);
+      tl.to(telemetry, { temp: 132, duration: 6.8, ease: "power2.inOut", onUpdate: syncTemp }, 11.5);
+      tl.to(telemetry, { temp: 134, duration: 2.9, ease: "none", onUpdate: syncTemp }, 18.3);
+      tl.to(telemetry, { temp: 70, duration: 4.3, ease: "power2.out", onUpdate: syncTemp }, 21.2);
+
+      // SVG Temperature curve draw-on
+      tl.to("#temp-curve", { strokeDashoffset: 82, duration: 4.35, ease: "none" }, 0);
+      tl.to("#temp-curve", { strokeDashoffset: 50, duration: 7.15, ease: "none" }, 4.35);
+      tl.to("#temp-curve", { strokeDashoffset: 26, stroke: "#f43f5e", duration: 7.0, ease: "none" }, 11.5);
+      tl.to("#temp-curve", { strokeDashoffset: 18, duration: 2.7, ease: "none" }, 18.5);
+      tl.to("#temp-curve", { strokeDashoffset: 0, stroke: "#f5b841", duration: 8.8, ease: "power1.out" }, 21.2);
+
+      // Header phase indicators
+      const hi = (id, color, tStart, tEnd) => {
+        tl.to(id, { color: "#ffffff", borderColor: color, backgroundColor: "rgba(30, 41, 59, 0.92)", duration: 0.25 }, tStart);
+        if (tEnd) tl.to(id, { color: "#64748b", borderColor: "rgba(148, 163, 184, 0.16)", backgroundColor: "rgba(15, 23, 42, 0.72)", duration: 0.25 }, tEnd);
+      };
+      hi("#ph-1", "#fb923c", 4.5, 11.5);
+      hi("#ph-2", "#fb7185", 11.5, 18.5);
+      hi("#ph-3", "#fbbf24", 18.5, 25.5);
+      hi("#ph-4", "#f5b841", 25.5, null);
+
+      // Rice cooker entrance (0.0 - 0.8s)
+      tl.fromTo("#cutaway-stage", { opacity: 0, y: 24, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power3.out" }, 0.05);
+
+      // 4.35s: COOK switch pressed down!
+      tl.to("#switch-lever", { y: 6, duration: 0.12, ease: "power3.in" }, 4.32);
+      tl.to("#led-cook", { fill: "#f97316", duration: 0.12 }, 4.35);
+      tl.to("#heater-copper", { opacity: 0.92, duration: 0.5 }, 4.38);
+      tl.to("#heat-waves", { opacity: 0.85, duration: 0.6 }, 4.6);
+
+      // Boiling bubbles rising smoothly (4.8s - 12.2s)
+      tl.to("#bubbles-group", { opacity: 0.9, duration: 0.6 }, 4.8);
+      for (let i = 1; i <= 10; i++) {
+        const delay = (i % 5) * 0.32;
+        tl.fromTo(
+          `#b${i}`,
+          { y: 12, opacity: 0 },
+          { y: -155, opacity: 0.9, duration: 1.5, repeat: 4, ease: "none" },
+          4.8 + delay,
+        );
+      }
+      tl.to("#bubbles-group", { opacity: 0, duration: 0.8 }, 11.6);
+
+      // Rice swells upward & water drains into rice (5.5s - 16.0s)
+      tl.to("#rice-bed", { y: -42, duration: 9.5, ease: "power1.inOut" }, 5.5);
+      tl.to("#water-group", { y: 158, opacity: 0.08, duration: 4.8, ease: "power2.inOut" }, 11.4);
+
+      // 11.5s - 21.2s: Temperature spike (>100C) intensifies heater glow
+      tl.to("#heater-crimson", { opacity: 1, duration: 1.8, ease: "power2.in" }, 11.6);
+      tl.to("#curie-magnet", { fill: "#fb7185", stroke: "#fecdd3", duration: 3.5 }, 16.5);
+
+      // 18.5s - 21.2s: Curie-point spotlight + magnetic field arcs dissolve
+      tl.to("#curie-halo", { opacity: 1, duration: 0.45 }, 18.5);
+      tl.to("#mag-arcs", { opacity: 0, duration: 2.2, ease: "power2.in" }, 18.9);
+
+      // 21.20s: ICONIC *CETEK!* — Spring decompresses, lever snaps UP, LED switches COOK -> WARM
+      tl.to("#switch-lever", { y: -14, rotation: -3, transformOrigin: "546px 684px", duration: 0.14, ease: "back.out(2.2)" }, 21.2);
+      tl.to("#spring-coil", { scaleY: 1.18, transformOrigin: "430px 616px", duration: 0.14, ease: "back.out(2)" }, 21.2);
+      tl.to("#led-cook", { fill: "#475569", duration: 0.1 }, 21.2);
+      tl.to("#led-warm", { fill: "#facc15", duration: 0.12 }, 21.2);
+      tl.to("#heater-crimson", { opacity: 0, duration: 0.8 }, 21.25);
+      tl.to("#heater-copper", { opacity: 0.32, duration: 1.0 }, 21.25);
+      tl.to("#heat-waves", { opacity: 0.25, duration: 0.8 }, 21.3);
+      tl.to("#curie-halo", { opacity: 0, duration: 0.6 }, 25.0);
+
+      // 25.5s: Lid opens smoothly & warm steam curls upward!
+      tl.to("#lid-group", { rotation: -32, transformOrigin: "152px 256px", duration: 1.1, ease: "power3.out" }, 25.5);
+      tl.to("#steam-group", { opacity: 0.9, duration: 0.7 }, 25.8);
+      tl.fromTo("#steam-group", { y: 24 }, { y: -26, duration: 4.1, ease: "power1.out" }, 25.8);
+
+      // Story slides transitions
+      const slides = [
+        ["#sl-0-in", 0.1, 4.25],
+        ["#sl-1-in", 4.55, 11.25],
+        ["#sl-2-in", 11.55, 18.25],
+        ["#sl-3-in", 18.55, 25.25],
+        ["#sl-4-in", 25.55, null],
+      ];
+      for (const [sel, tIn, tOut] of slides) {
+        tl.fromTo(sel, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, tIn);
+        if (tOut !== null) {
+          tl.to(sel, { opacity: 0, y: -16, duration: 0.24, ease: "power2.in" }, tOut);
+        }
+      }
+
+      window.__timelines = { main: tl };
+    </script>
+  </body>
+</html>
